@@ -1,0 +1,2010 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#070C17" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>My RTR Pro — إدارة الراوتر الذكية</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            rtr: {
+              darkBg: '#070C17',
+              darkCard: '#101829',
+              darkCardAlt: '#162138',
+              darkBorder: '#1E2C47',
+              lightBg: '#EEF3F9',
+              lightCard: '#FFFFFF',
+              lightBorder: '#DCE4F0',
+              emerald: '#10D98D',
+              blue: '#2C8CFF',
+              indigo: '#6366F1',
+              purple: '#8B5CF6',
+              amber: '#F5A623',
+              danger: '#F43F5E'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root { color-scheme: dark; }
+    html.light { color-scheme: light; }
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    body {
+      font-family: "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+    .glass-dock {
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+    .hero-mesh {
+      background:
+        radial-gradient(circle at 85% 15%, rgba(44, 140, 255, 0.34), transparent 48%),
+        radial-gradient(circle at 12% 85%, rgba(16, 217, 141, 0.22), transparent 46%),
+        linear-gradient(155deg, #0E1F42 0%, #0D1A35 55%, #091326 100%);
+    }
+    .vip-gradient {
+      background: linear-gradient(135deg, #6366F1 0%, #9333EA 52%, #F59E0B 100%);
+    }
+    .login-card-gradient {
+      background: linear-gradient(135deg, #2563EB 0%, #3B82F6 50%, #6366F1 100%);
+    }
+    .card-elevated {
+      box-shadow: 0 8px 28px -12px rgba(2, 6, 23, 0.35);
+    }
+    @keyframes pulseLed {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.88); }
+    }
+    .led-pulse { animation: pulseLed 2s infinite ease-in-out; }
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .spin-once { animation: spinSlow 0.65s ease-out; }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .screen-enter { animation: fadeSlide 0.22s ease-out; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    input[type="range"] { accent-color: #2C8CFF; }
+  </style>
+</head>
+<body class="bg-rtr-lightBg text-slate-900 dark:bg-rtr-darkBg dark:text-slate-100">
+
+  <!-- PIN LOCK SCREEN -->
+  <div id="lockScreen" class="fixed inset-0 z-50 hidden flex-col items-center justify-center bg-slate-950/95 backdrop-blur-md text-white p-6">
+    <div class="w-full max-w-xs flex flex-col items-center text-center">
+      <div class="w-16 h-16 rounded-2xl hero-mesh border border-blue-400/30 flex items-center justify-center mb-4 shadow-2xl shadow-blue-500/20">
+        <svg class="w-8 h-8 text-rtr-emerald" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="4" y="11" width="16" height="9" rx="2.5"></rect>
+          <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+          <circle cx="12" cy="15.5" r="1.2" fill="currentColor"></circle>
+        </svg>
+      </div>
+      <h1 id="lockTitle" class="text-xl font-bold mb-1">أدخل رمز القفل</h1>
+      <p id="lockSubtitle" class="text-xs text-slate-400 mb-6">بياناتك محفوظة محليًا على هذا الجهاز فقط</p>
+
+      <div id="pinDots" class="flex items-center justify-center gap-4 mb-2" dir="ltr">
+        <span class="w-3.5 h-3.5 rounded-full border-2 border-slate-600 transition-all"></span>
+        <span class="w-3.5 h-3.5 rounded-full border-2 border-slate-600 transition-all"></span>
+        <span class="w-3.5 h-3.5 rounded-full border-2 border-slate-600 transition-all"></span>
+        <span class="w-3.5 h-3.5 rounded-full border-2 border-slate-600 transition-all"></span>
+      </div>
+      <p id="pinError" class="text-xs text-rose-400 h-5 mb-4"></p>
+
+      <div class="grid grid-cols-3 gap-3.5 w-full max-w-[260px]" dir="ltr">
+        <button data-pin="1" class="pin-btn h-14 rounded-2xl bg-slate-800/80 hover:bg-slate-700 active:scale-95 text-xl font-semibold transition">1</button>
+        <button data-pin="2" class="pin-btn h-14 rounded-2xl bg-slate-800/80 hover:bg-slate-700 active:scale-95 text-xl font-semibold transition">2</button>
+        <button data-pin="3" class="pin-btn h-14 rounded-2xl bg-slate-800/80 hover:bg-slate-700 active:scale-95 text-xl font-semibold transition">3</button>
+        <button data-pin="4" class="pin-btn h-14 rounded-2xl bg-slate-800/80 hover:bg-slate-700 active:scale-95 text-xl font-semibold transition">4</button>
+        <button data-pin="5" class="pin-btn h-14 rounded-2xl bg-slate-800/80 hover:bg-slate-700 active:scale-95 text-xl font-semibold transition">5</button>
+        <button data-pin="6" class="pin-btn h-14 rounded-2xl bg-slate-800/80 hover:bg-slate-700 active:scale-95 text-xl font-semibold transition">6</button>
+        <button data-pin="7" class="pin-btn h-14 rounded-2xl bg-slate-800/80 hover:bg-slate-700 active:scale-95 text-xl font-semibold transition">7</button>
+        <button data-pin="8" class="pin-btn h-14 rounded-2xl bg-slate-800/80 hover:bg-slate-700 active:scale-95 text-xl font-semibold transition">8</button>
+        <button data-pin="9" class="pin-btn h-14 rounded-2xl bg-slate-800/80 hover:bg-slate-700 active:scale-95 text-xl font-semibold transition">9</button>
+        <button id="pinResetBtn" class="h-14 rounded-2xl bg-transparent hover:bg-slate-800/50 text-xs text-slate-400 font-medium transition">مسح</button>
+        <button data-pin="0" class="pin-btn h-14 rounded-2xl bg-slate-800/80 hover:bg-slate-700 active:scale-95 text-xl font-semibold transition">0</button>
+        <button id="pinBackspaceBtn" class="h-14 rounded-2xl bg-slate-800/50 hover:bg-slate-700 active:scale-95 flex items-center justify-center transition" aria-label="Backspace">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"></path>
+            <line x1="18" y1="9" x2="12" y2="15"></line>
+            <line x1="12" y1="9" x2="18" y2="15"></line>
+          </svg>
+        </button>
+      </div>
+      <p id="lockHint" class="text-[11px] text-slate-500 mt-5"></p>
+    </div>
+  </div>
+
+  <!-- MAIN SHELL -->
+  <div class="mx-auto w-full max-w-md min-h-screen flex flex-col relative pb-28">
+
+    <!-- ==================== SCREEN 1: HOME ==================== -->
+    <main id="screen-home" class="screen screen-enter flex-1 px-4 pt-5 pb-4 space-y-4">
+      <header class="flex items-center justify-between">
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-xl font-extrabold tracking-tight">My RTR</h1>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-500 border border-emerald-500/25 flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-rtr-emerald led-pulse"></span>
+              <span data-i18n="localBadge">محلي وآمن</span>
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5" id="homeGreetingSub">إدارة شبكتك بخصوصية كاملة</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="refreshHomeBtn" class="w-9 h-9 rounded-xl bg-white dark:bg-rtr-darkCard border border-slate-200 dark:border-rtr-darkBorder flex items-center justify-center hover:border-blue-500/40 active:scale-95 transition" title="Refresh">
+            <svg id="refreshHomeIcon" class="w-4 h-4 text-rtr-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          </button>
+          <button id="lockNowQuickBtn" class="w-9 h-9 rounded-xl bg-white dark:bg-rtr-darkCard border border-slate-200 dark:border-rtr-darkBorder flex items-center justify-center hover:border-emerald-500/40 active:scale-95 transition" title="Lock">
+            <svg class="w-4 h-4 text-slate-600 dark:text-slate-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Upgraded Router Hero Card -->
+      <section class="hero-mesh rounded-[28px] p-5 text-white card-elevated relative overflow-hidden border border-blue-400/20">
+        <div class="flex items-center justify-between mb-3">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-semibold">
+            <span class="w-2 h-2 rounded-full bg-rtr-emerald led-pulse"></span>
+            <span data-i18n="connectedStatus">متصل بالشبكة</span>
+          </div>
+          <button id="copyGatewayBtn" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-[10px] font-mono transition" dir="ltr">
+            <span id="heroGatewayIp">192.168.1.1</span>
+            <svg class="w-3 h-3 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-4 my-2">
+          <!-- Crisp Router Graphic -->
+          <svg class="w-28 h-20 shrink-0" viewBox="0 0 160 110" fill="none">
+            <path d="M56 26C69 14 91 14 104 26" stroke="#10D98D" stroke-width="3" stroke-linecap="round" opacity="0.5"/>
+            <path d="M64 36C73 27 87 27 96 36" stroke="#10D98D" stroke-width="3" stroke-linecap="round" opacity="0.85"/>
+            <path d="M72 45C77 40 83 40 88 45" stroke="#10D98D" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="80" cy="51" r="2.6" fill="#10D98D"/>
+            <path d="M46 68L36 26" stroke="#E2E8F0" stroke-width="4" stroke-linecap="round"/>
+            <path d="M114 68L124 26" stroke="#E2E8F0" stroke-width="4" stroke-linecap="round"/>
+            <ellipse cx="80" cy="98" rx="56" ry="6" fill="rgba(0,0,0,0.4)"/>
+            <rect x="22" y="64" width="116" height="29" rx="9" fill="#F8FAFC"/>
+            <rect x="22" y="84" width="116" height="9" rx="4.5" fill="#CBD5E1"/>
+            <circle cx="48" cy="77" r="3" fill="#10D98D" class="led-pulse"/>
+            <circle cx="64" cy="77" r="3" fill="#10D98D"/>
+            <circle cx="80" cy="77" r="3" fill="#2C8CFF" class="led-pulse"/>
+            <circle cx="96" cy="77" r="3" fill="#10D98D"/>
+            <circle cx="112" cy="77" r="3" fill="#10D98D"/>
+          </svg>
+
+          <div class="min-w-0 flex-1 space-y-1">
+            <div class="text-[11px] text-blue-200/80" data-i18n="networkLabel">اسم الشبكة الرئيسية</div>
+            <div id="heroSsidName" class="text-lg font-extrabold truncate">HomeWiFi</div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span id="heroRouterModel" class="text-[10px] px-2 py-0.5 rounded-md bg-white/10 text-blue-100">Huawei DN8245V-56</span>
+              <span id="heroDnsBadge" class="text-[10px] px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 font-mono" dir="ltr">DNS: 1.1.1.1</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hero Action Buttons -->
+        <div class="grid grid-cols-3 gap-2 mt-4">
+          <button id="editRouterBtn" class="py-2 rounded-xl bg-white text-slate-900 text-[11px] font-bold flex items-center justify-center gap-1 hover:bg-blue-50 active:scale-95 transition">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            <span data-i18n="editBtnShort">تعديل</span>
+          </button>
+          <button id="openQrQuickBtn" class="py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/15 text-[11px] font-bold flex items-center justify-center gap-1 active:scale-95 transition">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3z"/></svg>
+            <span>QR</span>
+          </button>
+          <button id="rebootRouterBtn" class="py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/30 text-rose-100 text-[11px] font-bold flex items-center justify-center gap-1 active:scale-95 transition">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+            <span data-i18n="rebootBtnShort">ريستارت</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Live KPI Strip -->
+      <section class="grid grid-cols-3 gap-2.5">
+        <button data-goto="devices" class="bg-white dark:bg-rtr-darkCard border border-slate-200 dark:border-rtr-darkBorder rounded-2xl p-3 text-center hover:border-blue-500/40 transition">
+          <div id="heroDevicesCount" class="text-lg font-extrabold text-rtr-blue">4</div>
+          <div class="text-[10px] text-slate-500 dark:text-slate-400" data-i18n="kpiDevices">أجهزة متصلة</div>
+        </button>
+        <button data-goto="speed" class="bg-white dark:bg-rtr-darkCard border border-slate-200 dark:border-rtr-darkBorder rounded-2xl p-3 text-center hover:border-emerald-500/40 transition">
+          <div id="heroLastSpeed" class="text-lg font-extrabold text-rtr-emerald" dir="ltr">--</div>
+          <div class="text-[10px] text-slate-500 dark:text-slate-400" data-i18n="kpiSpeed">آخر سرعة</div>
+        </button>
+        <button id="openQuotaCardBtn" class="bg-white dark:bg-rtr-darkCard border border-slate-200 dark:border-rtr-darkBorder rounded-2xl p-3 text-center hover:border-amber-500/40 transition">
+          <div id="heroQuotaPct" class="text-lg font-extrabold text-amber-500" dir="ltr">42%</div>
+          <div class="text-[10px] text-slate-500 dark:text-slate-400" data-i18n="kpiQuota">استهلاك الباقة</div>
+        </button>
+      </section>
+
+      <!-- Quota Mini Card -->
+      <section id="quotaMiniCard" class="bg-white dark:bg-rtr-darkCard border border-slate-200 dark:border-rtr-darkBorder rounded-2xl p-3.5 space-y-2">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-500 flex items-center justify-center">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+            </span>
+            <div>
+              <div class="text-xs font-bold" data-i18n="quotaTitle">مراقبة باقة الإنترنت</div>
+              <div id="quotaSummaryText" class="text-[10px] text-slate-500 dark:text-slate-400">84 من 200 جيجا • متبقي 116 جيجا</div>
+            </div>
+          </div>
+          <button id="editQuotaBtn" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-rtr-darkCardAlt text-[10px] font-bold text-rtr-blue hover:opacity-80" data-i18n="updateQuotaBtn">تحديث</button>
+        </div>
+        <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+          <div id="quotaProgressBar" class="h-full rounded-full bg-gradient-to-l from-amber-400 to-rtr-emerald transition-all duration-300" style="width: 42%"></div>
+        </div>
+      </section>
+
+      <!-- Control Tools Grid (6 Important Tools) -->
+      <section class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider" data-i18n="controlTools">أدوات التحكم الذكية</h2>
+          <span id="wifiScheduleMiniStatus" class="text-[10px] font-semibold text-emerald-500"></span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <button data-goto="network" class="bg-white dark:bg-rtr-darkCard border border-slate-200 dark:border-rtr-darkBorder rounded-2xl p-3.5 flex items-center gap-3 text-start hover:border-sky-500/40 active:scale-[0.98] transition">
+            <div class="w-11 h-11 rounded-2xl bg-sky-500 text-white flex items-center justify-center shrink-0 shadow-lg shadow-sky-500/20">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor"/></svg>
+            </div>
+            <div class="min-w-0">
+              <div class="text-xs font-bold truncate" data-i18n="toolChangeName">الاسم والإخفاء</div>
+              <div class="text-[10px] text-slate-400 truncate" data-i18n="toolChangeNameSub">2.4 / 5 GHz</div>
+            </div>
+          </button>
+
+          <button data-goto="network" class="bg-white dark:bg-rtr-darkCard border border-slate-200 dark:border-rtr-darkBorder rounded-2xl p-3.5 flex items-center gap-3 text-start hover:border-purple-500/40 active:scale-[0.98] transition">
+            <div class="w-11 h-11 rounded-2xl bg-purple-600 text-white flex items-center justify-center shrink-0 shadow-lg shadow-purple-600/20">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+            </div>
+            <div class="min-w-0">
+              <div class="text-xs font-bold truncate" data-i18n="toolChangePass">كلمة السر</div>
+              <div class="text-[10px] text-slate-400 truncate" data-i18n="toolChangePassSub">قوة وحماية</div>
+            </div>
+          </button>
+
+          <button data-goto="devices" class="bg-white dark:bg-rtr-darkCard border border-slate-200 dark:border-rtr-darkBorder rounded-2xl p-3.5 flex items-center gap-3 text-start hover:border-emerald-500/40 active:scale-[0.98] transition">
+            <div class="w-11 h-11 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-lg shadow-emerald-500/20">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+            </div>
+            <div class="min-w-0">
+              <div class="text-xs font-bold truncate" data-i18n="toolMacFilter">الماك والسرعات</div>
+              <div class="text-[10px] text-slate-400 truncate" data-i18n="toolMacFilterSub">حظر وتحديد سرعة</div>
+            </div>
+          </button>
+
+          <button data-goto="speed" class="bg-white dark:bg-rtr-darkCard border border-slate-200 dark:border-rtr-darkBorder rounded-2xl p-3.5 flex items-center gap-3 text-start hover:border-amber-500/40 active:scale-[0.98] transition">
+            <div class="w-11 h-11 rounded-2xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-lg shadow-amber-500/20">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>
+            </div>
+            <div class="min-w-0">
+              <div class="text-xs font-bold truncate" data-i18n="toolSpeedTest">قياس السرعة</div>
+              <div class="text-[10px] text-slate-400 truncate" data-i18n="toolSpeedTestSub">بينغ وتحميل ورفع</div>
+            </div>
+          </button>
+
+          <button id="openDnsModalBtn" class="bg-white dark:bg-rtr-darkCard border border-slate-200 dark:border-rtr-darkBorder rounded-2xl p-3.5 flex items-center gap-3 text-start hover:border-indigo-500/40 active:scale-[0.98] transition">
+            <div class="w-11 h-11 rounded-2xl bg-indigo-500 text-white flex items-center justify-center shrink-0 shadow-lg shadow-indigo-500/20">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            </div>
+            <div class="min-w-0">
+              <div class="text-xs font-bold truncate" data-i18n="toolDns">تغيير DNS</div>
+              <div class="text-[10px] text-slate-400 truncate" data-i18n="toolDnsSub">تسريع وحجب إعلانات</div>
+            </div>
+          </button>
+
+          <button id="openScheduleModalBtn" class="bg-white dark:bg-rtr-darkCard border border-slate-200 dark:border-rtr-darkBorder rounded-2xl p-3.5 flex items-center gap-3 text-start hover:border-rose-500/40 active:scale-[0.98] transition">
+            <div class="w-11 h-11 rounded-2xl bg-rose-500 text-white flex items-center justify-center shrink-0 shadow-lg shadow-rose-500/20">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
+            <div class="min-w-0">
+              <div class="text-xs font-bold truncate" data-i18n="toolSchedule">جدولة الواي فاي</div>
+              <div class="text-[10px] text-slate-400 truncate" data-i18n="toolScheduleSub">فصل وتشغيل تلقائي</div>
+            </div>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== SCREEN 2: DEVICES & QoS ==================== -->
+    <main id="screen-devices" class="screen screen-enter hidden flex-1 px-4 pt-5 pb-4 space-y-4">
+      <header class="flex items-center justify-between">
+        <button data-goto="home" class="w-9 h-9 rounded-xl bg-white dark:bg-rtr-darkCard border border-slate-200 dark:border-rtr-darkBorder flex items-center justify-center active:scale-95 transition">
+          <svg class="w-4 h-4 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <h1 class="text-lg font-bold" data-i18n="devicesTitle">الأجهزة وتحديد السرعة</h1>
+        <button id="refreshDevicesBtn" class="w-9 h-9 rounded-xl bg-white dark:bg-rtr-darkCard border border-slate-200 dark:border-rtr-darkBorder flex items-center justify-center active:scale-95 transition">
+          <svg class="w-4 h-4 text-rtr-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        </button>
+      </header>
+
+      <p id="devicesSubtitle" class="text-[11px] text-slate-500 dark:text-slate-400 text-center"></p>
+
+      <!-- Tabs -->
+      <div class="grid grid-cols-2 p-1 rounded-2xl bg-white dark:bg-rtr-darkCard border border-slate-200 dark:border-rtr-darkBorder">
+        <button id="tabActiveDevices" class="py-2 rounded-xl text-xs font-bold bg-rtr-blue text-white transition">
+          <span data-i18n="tabActive">المتصلة</span> (<span id="countActiveTab">4</span>)
+        </button>
+        <button id="tabBlockedDevices" class="py-2 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-400 transition">
+          <span data-i18n="tabBlocked">المحظورة</span> (<span id="countBlockedTab">0</span>)
+        </button>
+      </div>
+
+      <div id="devicesList" class="space-y-2.5"></div>
+
+      <!-- Add Manual MAC Card -->
+      <section class="bg-white dark:bg-rtr-darkCard border border-slate-200 dark:border-rtr-darkBorder rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-bold flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-emerald-500/15 text-emerald-500 flex items-center justify-center">+</span>
+            <span data-i18n="addMacTitle">إضافة ماك يدويًا</span>
+          </h3>
+          <span class="text-[10px] text-slate-400" data-i18n="blockOfflineHint">احظر جهازًا حتى لو غير متصل</span>
+        </div>
+        <input id="manualMacName" type="text" placeholder="اسم الجهاز (مثال: هاتف الضيف)" data-i18n-placeholder="deviceNamePh" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-rtr-darkBg border border-slate-200 dark:border-rtr-darkBorder text-xs focus:outline-none focus:border-rtr-blue" />
+        <div class="flex gap-2">
+          <input id="manualMacInput" type="text" dir="ltr" placeholder="AA:BB:CC:DD:EE:FF" class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-rtr-darkBg border border-slate-200 dark:border-rtr-darkBorder text-xs font-mono uppercase focus:outline-none focus:border-rtr-blue" />
+          <button id="addManualBlockBtn" class="px-4 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold active:scale-95 transition" data-i18n="blockBtn">حظر</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== SCREEN 3: NETWORK SETTINGS ==================== -->
+    <main id="screen-network" class="screen screen-enter hidden flex-1 px-4 pt-5 pb-4 space-y-4">
+      <header class="flex items-center justify-between">
+        <button data-goto="home" class="w-9 h-9 rounded-xl bg-white dark:bg-rtr-darkCard border border-slate-200 dark:border-rtr-darkBorder flex items-center justify-center active:scale-95 transition">
+          <svg class="w-4 h-4 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <h1 class="text-lg font-bold" data-i18n="networkSettingsTitle">تغيير اسم الشبكة</h1>
+        <button id="openQrFromNetworkBtn" class="w-9 h-9 rounded-xl bg-white dark:bg-rtr-darkCard border border-slate-200 dark:border-rtr-darkBorder flex items-center justify-center active:scale-95 transition">
+          <svg class="w-4 h-4 text-rtr-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h1"/></svg>
+        </button>
+      </header>
+
+      <section class="bg-white dark:bg-rtr-darkCard border border-slate-200 dark:border-rtr-darkBorder rounded-3xl p-4 space-y-3">
+        <div>
+          <h2 class="text-sm font-bold" data-i18n="selectNetworkHeading">اختر الشبكة التي سيتم تعديلها</h2>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5" data-i18n="selectNetworkSub">اختر شبكة واحدة، والتعديل سيُطبّق عليها وحدها دون باقي الشبكات.</p>
+        </div>
+        <div id="ssidSelectorList" class="space-y-2.5"></div>
+        <div class="px-3.5 py-2.5 rounded-2xl bg-blue-500/10 border border-blue-500/25 text-xs text-rtr-blue font-semibold flex items-center justify-between">
+          <span id="selectedSsidBannerText"></span>
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+      </section>
+
+      <section class="bg-white dark:bg-rtr-darkCard border border-slate-200 dark:border-rtr-darkBorder rounded-3xl p-4 space-y-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs text-slate-500 dark:text-slate-400" data-i18n="currentSsidName">اسم الشبكة الحالي</span>
+          <strong id="currentSelectedSsidName" class="text-sm">HomeWiFi</strong>
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="newSsidInput" class="block text-xs font-bold" data-i18n="newSsidLabel">اسم الشبكة الجديد</label>
+          <input id="newSsidInput" type="text" placeholder="مثال: Home_WiFi" class="w-full px-3.5 py-3 rounded-xl bg-slate-100 dark:bg-rtr-darkBg border border-slate-200 dark:border-rtr-darkBorder text-xs focus:outline-none focus:border-rtr-blue" />
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="newSsidPassInput" class="block text-xs font-bold" data-i18n="newPassLabel">كلمة سر الشبكة (إلزامية)</label>
+          <div class="relative">
+            <input id="newSsidPassInput" type="password" placeholder="كلمة سر الواي فاي الجديدة" class="w-full px-3.5 py-3 rounded-xl bg-slate-100 dark:bg-rtr-darkBg border border-slate-200 dark:border-rtr-darkBorder text-xs pe-11 focus:outline-none focus:border-rtr-blue" />
+            <button id="togglePassEyeBtn" type="button" class="absolute inset-y-0 end-0 px-3.5 flex items-center text-slate-400 hover:text-slate-200">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <div class="flex items-center gap-2 pt-1">
+            <div class="flex-1 h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+              <div id="passStrengthBar" class="h-full w-0 bg-rtr-emerald transition-all duration-300"></div>
+            </div>
+            <span id="passStrengthLabel" class="text-[10px] text-slate-400"></span>
+          </div>
+        </div>
+
+        <label class="flex items-center justify-between p-3 rounded-2xl bg-slate-100 dark:bg-rtr-darkBg cursor-pointer">
+          <div>
+            <div class="text-xs font-bold" data-i18n="hideNetworkTitle">إخفاء الشبكة</div>
+            <div class="text-[10px] text-slate-500 dark:text-slate-400" data-i18n="hideNetworkSub">لن تظهر الشبكة عند البحث</div>
+          </div>
+          <input id="hideNetworkToggle" type="checkbox" class="w-5 h-5 accent-blue-500 rounded cursor-pointer" />
+        </label>
+
+        <button id="saveNetworkBtn" class="w-full py-3.5 rounded-2xl bg-rtr-blue hover:bg-blue-600 text-white text-xs font-bold active:scale-[0.98] transition shadow-lg shadow-blue-500/25" data-i18n="saveChangesBtn">
+          حفظ التغييرات محليًا
+        </button>
+      </section>
+    </main>
+
+    <!-- ==================== SCREEN 4: FIXED REAL SPEED TEST ==================== -->
+    <main id="screen-speed" class="screen screen-enter hidden flex-1 px-4 pt-5 pb-4 space-y-4">
+      <header class="flex items-center justify-between">
+        <button data-goto="home" class="w-9 h-9 rounded-xl bg-white dark:bg-rtr-darkCard border border-slate-200 dark:border-rtr-darkBorder flex items-center justify-center active:scale-95 transition">
+          <svg class="w-4 h-4 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <h1 class="text-lg font-bold" data-i18n="speedTitle">اختبار سرعة الإنترنت</h1>
+        <span id="speedModeBadge" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-blue-500/15 text-rtr-blue border border-blue-500/25">Cloudflare</span>
+      </header>
+
+      <!-- Mode Switch -->
+      <div class="grid grid-cols-2 p-1 rounded-2xl bg-white dark:bg-rtr-darkCard border border-slate-200 dark:border-rtr-darkBorder">
+        <button id="speedModeLiveBtn" class="py-1.5 rounded-xl text-[11px] font-bold bg-rtr-blue text-white transition" data-i18n="modeLive">قياس حقيقي مباشر</button>
+        <button id="speedModeDemoBtn" class="py-1.5 rounded-xl text-[11px] font-bold text-slate-500 dark:text-slate-400 transition" data-i18n="modeDemo">تجربة بدون نت</button>
+      </div>
+
+      <!-- Gauge Card -->
+      <section class="bg-white dark:bg-rtr-darkCard border border-slate-200 dark:border-rtr-darkBorder rounded-3xl p-4 flex flex-col items-center">
+        <div class="relative w-52 h-52 flex items-center justify-center">
+          <svg class="w-full h-full -rotate-90" viewBox="0 0 180 180">
+            <defs>
+              <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#2C8CFF"/>
+                <stop offset="100%" stop-color="#10D98D"/>
+              </linearGradient>
+            </defs>
+            <circle cx="90" cy="90" r="76" fill="none" stroke="currentColor" stroke-width="11" class="text-slate-200 dark:text-rtr-darkCardAlt" />
+            <circle id="speedGaugeArc" cx="90" cy="90" r="76" fill="none" stroke="url(#gaugeGrad)" stroke-width="11" stroke-linecap="round"
+              stroke-dasharray="477.5" stroke-dashoffset="477.5" class="transition-all duration-150" />
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+            <span id="speedPhaseLabel" class="text-[10px] font-bold uppercase tracking-wider text-slate-400" data-i18n="readyToTest">جاهز</span>
+            <span id="speedMainValue" class="text-4xl font-extrabold tracking-tight mt-0.5" dir="ltr">0.0</span>
+            <span class="text-[11px] text-slate-500 dark:text-slate-400" data-i18n="mbpsUnit">ميجابت / ثانية</span>
+          </div>
+        </div>
+
+        <!-- Live Speed Sparkline -->
+        <div class="w-full h-14 mt-2 px-1">
+          <svg id="speedSparkline" viewBox="0 0 300 50" class="w-full h-full overflow-visible">
+            <line x1="0" y1="48" x2="300" y2="48" stroke="currentColor" class="text-slate-200 dark:text-slate-800" stroke-width="1"/>
+            <polyline id="sparkLinePath" fill="none" stroke="#10D98D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points=""/>
+          </svg>
+        </div>
+      </section>
+
+      <!-- 4 Metrics Grid -->
+      <div class="grid grid-cols-4 gap-2">
+        <div class="bg-white dark:bg-rtr-darkCard border border-slate-200 dark:border-rtr-darkBorder rounded-2xl p-2.5 text-center">
+          <div id="pingValue" class="text-sm font-extrabold" dir="ltr">--</div>
+          <div class="text-[9px] text-slate-400 mt-0.5" data-i18n="pingLabel">البينغ ms</div>
+        </div>
+        <div class="bg-white dark:bg-rtr-darkCard border border-slate-200 dark:border-rtr-darkBorder rounded-2xl p-2.5 text-center">
+          <div id="jitterValue" class="text-sm font-extrabold text-indigo-400" dir="ltr">--</div>
+          <div class="text-[9px] text-slate-400 mt-0.5">Jitter</div>
+        </div>
+        <div class="bg-white dark:bg-rtr-darkCard border border-slate-200 dark:border-rtr-darkBorder rounded-2xl p-2.5 text-center">
+          <div id="downloadValue" class="text-sm font-extrabold text-rtr-blue" dir="ltr">--</div>
+          <div class="text-[9px] text-slate-400 mt-0.5" data-i18n="downloadLabel">التحميل</div>
+        </div>
+        <div class="bg-white dark:bg-rtr-darkCard border border-slate-200 dark:border-rtr-darkBorder rounded-2xl p-2.5 text-center">
+          <div id="uploadValue" class="text-sm font-extrabold text-rtr-emerald" dir="ltr">--</div>
+          <div class="text-[9px] text-slate-400 mt-0.5" data-i18n="uploadLabel">الرفع</div>
+        </div>
+      </div>
+
+      <div id="speedNoticeBanner" class="px-4 py-2.5 rounded-2xl bg-blue-500/10 border border-blue-500/25 text-xs text-rtr-blue text-center" data-i18n="speedNoticeReady">
+        الوضع الحقيقي يتصل بخادم Cloudflare عبر HTTPS لقياس البينغ والتحميل والرفع الفعلي.
+      </div>
+
+      <div class="flex gap-2">
+        <button id="startSpeedTestBtn" class="flex-1 py-3.5 rounded-2xl bg-rtr-blue hover:bg-blue-600 text-white text-sm font-bold active:scale-[0.98] transition shadow-lg shadow-blue-500/25" data-i18n="startTestBtn">
+          بدء الاختبار
+        </button>
+        <button id="stopSpeedTestBtn" class="hidden px-5 py-3.5 rounded-2xl bg-rose-500/20 text-rose-500 text-xs font-bold active:scale-95 transition" data-i18n="stopBtn">إيقاف</button>
+      </div>
+
+      <!-- Recent History -->
+      <section class="bg-white dark:bg-rtr-darkCard border border-slate-200 dark:border-rtr-darkBorder rounded-3xl p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-bold" data-i18n="speedHistoryTitle">سجل الاختبارات المحلية</h3>
+          <button id="clearSpeedHistoryBtn" class="text-[10px] text-rose-400 hover:underline" data-i18n="clearBtn">مسح</button>
+        </div>
+        <div id="speedHistoryList" class="space-y-1.5 text-xs text-slate-500 dark:text-slate-400"></div>
+      </section>
+    </main>
+
+    <!-- ==================== SCREEN 5: ACCOUNT & PRIVACY ==================== -->
+    <main id="screen-account" class="screen screen-enter hidden flex-1 px-4 pt-5 pb-4 space-y-4">
+      <header class="flex items-center justify-between">
+        <h1 class="text-xl font-bold" data-i18n="accountTitle">حسابي</h1>
+        <button id="themeToggleBtn" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white dark:bg-rtr-darkCard border border-slate-200 dark:border-rtr-darkBorder active:scale-95 transition">
+          <span class="w-6 h-6 rounded-full flex items-center justify-center bg-amber-400/20 text-amber-500 dark:bg-transparent dark:text-slate-500">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>
+          </span>
+          <span class="w-6 h-6 rounded-full flex items-center justify-center text-slate-400 dark:bg-blue-500/20 dark:text-blue-400">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </span>
+        </button>
+      </header>
+
+      <div class="flex flex-col items-center py-2">
+        <div class="w-18 h-18 w-20 h-20 rounded-full bg-gradient-to-br from-blue-400 to-indigo-600 flex items-center justify-center text-white shadow-xl shadow-blue-500/25 mb-2.5">
+          <svg class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </div>
+        <p class="text-xs text-slate-500 dark:text-slate-400">
+          <span data-i18n="loggedInAs">مسجل الدخول باسم</span> <strong id="accountUsername" class="text-slate-900 dark:text-white">admin</strong>
+        </p>
+      </div>
+
+      <button id="openRouterLoginBtn" class="w-full login-card-gradient rounded-3xl p-4 text-white flex items-center justify-between active:scale-[0.98] transition shadow-lg shadow-blue-500/20">
+        <div class="text-start">
+          <div class="text-sm font-bold" data-i18n="newRouterLoginTitle">تسجيل دخول راوتر جديد</div>
+          <div class="text-[11px] text-white/80 mt-0.5" data-i18n="newRouterLoginSub">لإعداد راوتر آخر أو تغييره</div>
+        </div>
+        <div class="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+        </div>
+      </button>
+
+      <!-- Language Switcher -->
+      <section class="bg-white dark:bg-rtr-darkCard border border-slate-200 dark:border-rtr-darkBorder rounded-3xl p-4 space-y-2.5">
+        <div class="text-xs font-bold" data-i18n="appLangLabel">لغة التطبيق</div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="langArBtn" class="py-2.5 rounded-2xl text-xs font-bold transition bg-rtr-blue text-white">العربية</button>
+          <button id="langEnBtn" class="py-2.5 rounded-2xl text-xs font-bold transition bg-slate-100 dark:bg-rtr-darkBg text-slate-600 dark:text-slate-300">English</button>
+        </div>
+      </section>
+
+      <!-- Settings List -->
+      <section class="bg-white dark:bg-rtr-darkCard border border-slate-200 dark:border-rtr-darkBorder rounded-3xl divide-y divide-slate-200 dark:divide-rtr-darkBorder overflow-hidden">
+        <button id="openSecurityModalBtn" class="w-full p-4 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-rtr-darkCardAlt/60 transition">
+          <div class="flex items-center gap-3">
+            <span class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+            </span>
+            <div class="text-start">
+              <div class="text-xs font-bold" data-i18n="securityPinTitle">قفل التطبيق والخصوصية</div>
+              <div id="pinStatusSub" class="text-[10px] text-emerald-500">مفعل — رمز PIN محلي</div>
+            </div>
+          </div>
+          <svg class="w-4 h-4 text-slate-400 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+
+        <button id="openModelsModalBtn" class="w-full p-4 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-rtr-darkCardAlt/60 transition">
+          <div class="flex items-center gap-3">
+            <span class="w-9 h-9 rounded-xl bg-sky-500/15 text-sky-500 flex items-center justify-center">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="13" width="20" height="7" rx="2"/><path d="M6 13V8M18 13V8M6 16.5h.01M10 16.5h.01"/></svg>
+            </span>
+            <span class="text-xs font-bold" data-i18n="supportedModelsTitle">الموديلات المدعومة</span>
+          </div>
+          <svg class="w-4 h-4 text-slate-400 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+
+        <button id="exportBackupBtn" class="w-full p-4 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-rtr-darkCardAlt/60 transition">
+          <div class="flex items-center gap-3">
+            <span class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </span>
+            <div class="text-start">
+              <div class="text-xs font-bold" data-i18n="backupTitle">تصدير نسخة احتياطية</div>
+              <div class="text-[10px] text-slate-400" data-i18n="backupSub">حفظ بياناتك كملف JSON</div>
+            </div>
+          </div>
+          <svg class="w-4 h-4 text-slate-400 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+
+        <label class="w-full p-4 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-rtr-darkCardAlt/60 transition cursor-pointer">
+          <div class="flex items-center gap-3">
+            <span class="w-9 h-9 rounded-xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            </span>
+            <div class="text-start">
+              <div class="text-xs font-bold" data-i18n="importBackupTitle">استيراد نسخة احتياطية</div>
+              <div class="text-[10px] text-slate-400" data-i18n="importBackupSub">استرجاع ملف JSON محفوظ</div>
+            </div>
+          </div>
+          <input id="importBackupInput" type="file" accept="application/json,.json" class="hidden" />
+          <svg class="w-4 h-4 text-slate-400 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+        </label>
+
+        <button id="openPrivacyModalBtn" class="w-full p-4 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-rtr-darkCardAlt/60 transition">
+          <div class="flex items-center gap-3">
+            <span class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </span>
+            <span class="text-xs font-bold" data-i18n="privacyTitle">سياسة الخصوصية</span>
+          </div>
+          <svg class="w-4 h-4 text-slate-400 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </section>
+    </main>
+
+
+    <!-- ==================== SCREEN 6: ROUTER ADMIN LOGIN ==================== -->
+    <main id="screen-router-login" class="screen screen-enter hidden flex-1 px-4 pt-5 pb-4 space-y-4">
+      <header class="flex items-center justify-between">
+        <button data-goto="account" class="w-9 h-9 rounded-xl bg-white dark:bg-rtr-darkCard border border-slate-200 dark:border-rtr-darkBorder flex items-center justify-center active:scale-95 transition">
+          <svg class="w-4 h-4 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <h1 class="text-lg font-bold" data-i18n="routerLoginPageTitle">دخول صفحة الراوتر</h1>
+        <div class="w-9"></div>
+      </header>
+
+      <section class="hero-mesh rounded-3xl p-5 text-white text-center space-y-2 border border-blue-400/20">
+        <div class="w-14 h-14 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center mx-auto">
+          <svg class="w-7 h-7 text-rtr-emerald" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+        </div>
+        <h2 class="text-base font-bold" data-i18n="routerLoginHeroTitle">بيانات دخول المشرف (Admin)</h2>
+        <p class="text-[11px] text-blue-200/85 leading-relaxed" data-i18n="routerLoginHeroSub">أدخل بيانات الراوتر المكتوبة على ظهره لحفظها محليًا على هاتفك فقط</p>
+      </section>
+
+      <section class="bg-white dark:bg-rtr-darkCard border border-slate-200 dark:border-rtr-darkBorder rounded-3xl p-4 space-y-3.5 text-xs">
+        <div class="space-y-1.5">
+          <label for="rlModelSelect" class="block font-bold" data-i18n="rlModelLabel">موديل الراوتر</label>
+          <select id="rlModelSelect" class="w-full px-3.5 py-3 rounded-xl bg-slate-100 dark:bg-rtr-darkBg border border-slate-200 dark:border-rtr-darkBorder font-mono text-xs focus:outline-none focus:border-rtr-blue">
+            <option value="Huawei DN8245V-56">Huawei DN8245V-56</option>
+            <option value="Huawei DG8045">Huawei DG8045</option>
+            <option value="Huawei HG630 V2">Huawei HG630 V2</option>
+            <option value="ZTE H168N">ZTE H168N</option>
+            <option value="ZTE H188A">ZTE H188A</option>
+            <option value="ZTE F670L">ZTE F670L</option>
+            <option value="TP-Link TD-W9960">TP-Link TD-W9960</option>
+            <option value="custom">موديل آخر (Custom)</option>
+          </select>
+          <input id="rlModelCustom" type="text" placeholder="اكتب اسم الموديل يدويًا" class="hidden w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-rtr-darkBg border border-slate-200 dark:border-rtr-darkBorder text-xs focus:outline-none focus:border-rtr-blue" />
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="rlGatewayIp" class="block font-bold" data-i18n="rlIpLabel">عنوان البوابة (Gateway IP)</label>
+          <input id="rlGatewayIp" type="text" dir="ltr" placeholder="192.168.1.1" class="w-full px-3.5 py-3 rounded-xl bg-slate-100 dark:bg-rtr-darkBg border border-slate-200 dark:border-rtr-darkBorder font-mono text-xs focus:outline-none focus:border-rtr-blue" />
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="rlUsername" class="block font-bold" data-i18n="rlUserLabel">اسم المستخدم (Admin Username)</label>
+          <input id="rlUsername" type="text" dir="ltr" placeholder="admin" class="w-full px-3.5 py-3 rounded-xl bg-slate-100 dark:bg-rtr-darkBg border border-slate-200 dark:border-rtr-darkBorder text-xs focus:outline-none focus:border-rtr-blue" />
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="rlPassword" class="block font-bold" data-i18n="rlPassLabel">كلمة السر (Admin Password)</label>
+          <div class="relative">
+            <input id="rlPassword" type="password" dir="ltr" placeholder="••••••••" class="w-full px-3.5 py-3 rounded-xl bg-slate-100 dark:bg-rtr-darkBg border border-slate-200 dark:border-rtr-darkBorder text-xs pe-11 focus:outline-none focus:border-rtr-blue" />
+            <button id="rlTogglePassBtn" type="button" class="absolute inset-y-0 end-0 px-3.5 flex items-center text-slate-400 hover:text-slate-200">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <p id="rlSavedStatus" class="text-[10px] text-emerald-500 pt-0.5"></p>
+        </div>
+
+        <div class="px-3.5 py-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-[11px] text-emerald-600 dark:text-emerald-400 leading-relaxed" data-i18n="rlPrivacyNotice">
+          تُحفظ بيانات الدخول محليًا داخل جهازك فقط ولا تُرسل لأي سيرفر خارجي. في نسخة الـ APK يتم استخدامها للاتصال المباشر براوترك على الشبكة المنزلية.
+        </div>
+
+        <button id="rlSaveBtn" class="w-full py-3.5 rounded-2xl bg-rtr-blue hover:bg-blue-600 text-white font-bold active:scale-[0.98] transition shadow-lg shadow-blue-500/25" data-i18n="rlSaveBtn">
+          حفظ بيانات الراوتر محليًا
+        </button>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="rlOpenGatewayBtn" type="button" class="py-2.5 rounded-2xl bg-slate-100 dark:bg-rtr-darkBg font-bold text-rtr-blue active:scale-95 transition" data-i18n="rlOpenGatewayBtn">
+            فتح صفحة الراوتر
+          </button>
+          <button id="rlClearPassBtn" type="button" class="py-2.5 rounded-2xl bg-rose-500/15 text-rose-500 font-bold active:scale-95 transition" data-i18n="rlClearPassBtn">
+            مسح كلمة السر
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- FLOATING 5-ITEM DOCK NAVIGATION -->
+    <nav class="fixed bottom-3 inset-x-0 z-30 flex justify-center px-3 pointer-events-none">
+      <div class="w-full max-w-md pointer-events-auto glass-dock bg-white/90 dark:bg-rtr-darkCard/92 border border-slate-200 dark:border-rtr-darkBorder rounded-3xl px-3 py-2 flex items-center justify-around shadow-2xl">
+        <button data-nav="home" class="nav-btn flex flex-col items-center gap-0.5 text-rtr-blue px-2 py-1">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+          <span class="text-[10px] font-bold" data-i18n="navHome">الرئيسية</span>
+        </button>
+
+        <button data-nav="devices" class="nav-btn flex flex-col items-center gap-0.5 text-slate-400 px-2 py-1">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          <span class="text-[10px] font-bold" data-i18n="navDevices">الأجهزة</span>
+        </button>
+
+        <button id="navCenterBtn" class="-mt-6 w-13 h-13 w-[52px] h-[52px] rounded-2xl bg-gradient-to-br from-sky-400 to-indigo-600 text-white shadow-xl shadow-blue-500/35 border-4 border-rtr-lightBg dark:border-rtr-darkBg flex flex-col items-center justify-center active:scale-95 transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h1"/></svg>
+        </button>
+
+        <button data-nav="speed" class="nav-btn flex flex-col items-center gap-0.5 text-slate-400 px-2 py-1">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>
+          <span class="text-[10px] font-bold" data-i18n="navSpeed">السرعة</span>
+        </button>
+
+        <button data-nav="account" class="nav-btn flex flex-col items-center gap-0.5 text-slate-400 px-2 py-1">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span class="text-[10px] font-bold" data-i18n="navAccount">حسابي</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- MODAL -->
+  <div id="modalBackdrop" class="fixed inset-0 z-40 hidden bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+    <div id="modalContent" class="w-full max-w-sm bg-white dark:bg-rtr-darkCard border border-slate-200 dark:border-rtr-darkBorder rounded-3xl p-5 space-y-4 max-h-[85vh] overflow-y-auto no-scrollbar"></div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-[60] hidden px-4 py-2.5 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold shadow-2xl"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'my_rtr_private_data_v1';
+
+      const defaultState = {
+        theme: 'dark',
+        lang: 'ar',
+        pinHash: null,
+        pinEnabled: true,
+        router: {
+          ip: '192.168.1.1',
+          model: 'Huawei DN8245V-56',
+          username: 'admin',
+          password: '',
+          dnsName: 'Cloudflare',
+          dnsPrimary: '1.1.1.1',
+          dnsSecondary: '1.0.0.1'
+        },
+        quota: {
+          totalGb: 200,
+          usedGb: 84,
+          resetDay: 1
+        },
+        schedule: {
+          enabled: false,
+          offTime: '01:00',
+          onTime: '07:00',
+          target: 'SSID3'
+        },
+        ssids: [
+          { id: 'SSID1', band: '2.4 GHz', name: 'HomeWiFi', password: 'HomePassword@2026', hidden: false },
+          { id: 'SSID2', band: '5 GHz', name: 'HomeWiFi-5G', password: 'Home5GPassword@2026', hidden: false },
+          { id: 'SSID3', band: '2.4 GHz', name: 'Guest', password: 'Guest@1234', hidden: true }
+        ],
+        selectedSsidId: 'SSID1',
+        devices: [
+          { id: 'd1', name: 'هاتف', enName: 'Smartphone', ssid: 'SSID1', ip: '192.168.1.10', mac: 'AA:BB:CC:11:22:33', type: 'phone', blocked: false, limitMbps: 0, quotaGb: 30, usedGb: 12.5, autoCut: true, quotaReached: false },
+          { id: 'd2', name: 'حاسوب محمول', enName: 'Laptop', ssid: 'SSID1', ip: '192.168.1.11', mac: 'AA:BB:CC:44:55:66', type: 'laptop', blocked: false, limitMbps: 0, quotaGb: 80, usedGb: 46, autoCut: true, quotaReached: false },
+          { id: 'd3', name: 'تلفاز ذكي', enName: 'Smart TV', ssid: 'SSID2', ip: '192.168.1.12', mac: 'AA:BB:CC:77:88:99', type: 'tv', blocked: false, limitMbps: 25, quotaGb: 50, usedGb: 41.5, autoCut: true, quotaReached: false },
+          { id: 'd4', name: 'جهاز لوحي', enName: 'Tablet', ssid: 'SSID1', ip: '192.168.1.13', mac: 'AA:BB:CC:AA:BB:CC', type: 'tablet', blocked: false, limitMbps: 10, quotaGb: 20, usedGb: 8, autoCut: true, quotaReached: false }
+        ],
+        speedHistory: []
+      };
+
+      const i18n = {
+        ar: {
+          localBadge: 'محلي وآمن', connectedStatus: 'متصل بالشبكة',
+          networkLabel: 'اسم الشبكة الرئيسية', editBtnShort: 'تعديل', rebootBtnShort: 'ريستارت',
+          kpiDevices: 'أجهزة متصلة', kpiSpeed: 'آخر سرعة', kpiQuota: 'استهلاك الباقة',
+          quotaTitle: 'مراقبة باقة الإنترنت', updateQuotaBtn: 'تحديث',
+          controlTools: 'أدوات التحكم الذكية',
+          toolChangeName: 'الاسم والإخفاء', toolChangeNameSub: '2.4 / 5 GHz',
+          toolChangePass: 'كلمة السر', toolChangePassSub: 'قوة وحماية',
+          toolMacFilter: 'الماك والسرعات', toolMacFilterSub: 'حظر وتحديد سرعة',
+          toolSpeedTest: 'قياس السرعة', toolSpeedTestSub: 'بينغ وتحميل ورفع',
+          toolDns: 'تغيير DNS', toolDnsSub: 'تسريع وحجب إعلانات',
+          toolSchedule: 'جدولة الواي فاي', toolScheduleSub: 'فصل وتشغيل تلقائي',
+          devicesTitle: 'الأجهزة وتحديد السرعة', tabActive: 'المتصلة', tabBlocked: 'المحظورة',
+          addMacTitle: 'إضافة ماك يدويًا', blockOfflineHint: 'احظر جهازًا حتى لو غير متصل',
+          deviceNamePh: 'اسم الجهاز (مثال: هاتف الضيف)', blockBtn: 'حظر', unblockBtn: 'إلغاء الحظر',
+          networkSettingsTitle: 'تغيير اسم الشبكة', selectNetworkHeading: 'اختر الشبكة التي سيتم تعديلها',
+          selectNetworkSub: 'اختر شبكة واحدة، والتعديل سيُطبّق عليها وحدها دون باقي الشبكات.',
+          currentSsidName: 'اسم الشبكة الحالي', newSsidLabel: 'اسم الشبكة الجديد',
+          newPassLabel: 'كلمة سر الشبكة (إلزامية)', hideNetworkTitle: 'إخفاء الشبكة',
+          hideNetworkSub: 'لن تظهر الشبكة عند البحث', saveChangesBtn: 'حفظ التغييرات محليًا',
+          speedTitle: 'اختبار سرعة الإنترنت', mbpsUnit: 'ميجابت / ثانية', readyToTest: 'جاهز',
+          modeLive: 'قياس حقيقي مباشر', modeDemo: 'تجربة بدون نت',
+          pingLabel: 'البينغ ms', downloadLabel: 'التحميل', uploadLabel: 'الرفع',
+          speedNoticeReady: 'الوضع الحقيقي يتصل بخادم Cloudflare عبر HTTPS لقياس البينغ والتحميل والرفع الفعلي.',
+          startTestBtn: 'بدء الاختبار', retestBtn: 'إعادة الاختبار', stopBtn: 'إيقاف',
+          speedHistoryTitle: 'سجل الاختبارات المحلية', clearBtn: 'مسح',
+          accountTitle: 'حسابي', loggedInAs: 'مسجل الدخول باسم',
+          newRouterLoginTitle: 'تسجيل دخول راوتر جديد', newRouterLoginSub: 'لإعداد راوتر آخر أو تغييره',
+          appLangLabel: 'لغة التطبيق', securityPinTitle: 'قفل التطبيق والخصوصية',
+          pinEnabledSub: 'مفعل — رمز PIN محلي', pinDisabledSub: 'غير مفعل',
+          supportedModelsTitle: 'الموديلات المدعومة',
+          backupTitle: 'تصدير نسخة احتياطية', backupSub: 'حفظ بياناتك كملف JSON',
+          importBackupTitle: 'استيراد نسخة احتياطية', importBackupSub: 'استرجاع ملف JSON محفوظ',
+          privacyTitle: 'سياسة الخصوصية',
+          routerLoginPageTitle: 'دخول صفحة الراوتر', routerLoginHeroTitle: 'بيانات دخول المشرف (Admin)', routerLoginHeroSub: 'أدخل بيانات الراوتر المكتوبة على ظهره لحفظها محليًا على هاتفك فقط', rlModelLabel: 'موديل الراوتر', rlIpLabel: 'عنوان البوابة (Gateway IP)', rlUserLabel: 'اسم المستخدم (Admin Username)', rlPassLabel: 'كلمة السر (Admin Password)', rlPrivacyNotice: 'تُحفظ بيانات الدخول محليًا داخل جهازك فقط ولا تُرسل لأي سيرفر خارجي. في نسخة الـ APK يتم استخدامها للاتصال المباشر براوترك على الشبكة المنزلية.', rlSaveBtn: 'حفظ بيانات الراوتر محليًا', rlOpenGatewayBtn: 'فتح صفحة الراوتر', rlClearPassBtn: 'مسح كلمة السر',
+          navHome: 'الرئيسية', navDevices: 'الأجهزة', navSpeed: 'السرعة', navAccount: 'حسابي',
+          visibleBadge: 'ظاهرة', hiddenBadge: 'مخفية'
+        },
+        en: {
+          localBadge: 'Local & Safe', connectedStatus: 'Connected',
+          networkLabel: 'Primary Network', editBtnShort: 'Edit', rebootBtnShort: 'Reboot',
+          kpiDevices: 'Devices', kpiSpeed: 'Last Speed', kpiQuota: 'Data Quota',
+          quotaTitle: 'Monthly Data Quota', updateQuotaBtn: 'Update',
+          controlTools: 'Smart Controls',
+          toolChangeName: 'SSID & Hide', toolChangeNameSub: '2.4 / 5 GHz',
+          toolChangePass: 'Password', toolChangePassSub: 'Strength & security',
+          toolMacFilter: 'MAC & QoS', toolMacFilterSub: 'Block & speed limit',
+          toolSpeedTest: 'Speed Test', toolSpeedTestSub: 'Ping, down & up',
+          toolDns: 'DNS Switcher', toolDnsSub: 'Faster & ad-block',
+          toolSchedule: 'Wi-Fi Schedule', toolScheduleSub: 'Auto off / on',
+          devicesTitle: 'Devices & Speed Limit', tabActive: 'Active', tabBlocked: 'Blocked',
+          addMacTitle: 'Add MAC Manually', blockOfflineHint: 'Block even if offline',
+          deviceNamePh: 'Device name (e.g. Guest Phone)', blockBtn: 'Block', unblockBtn: 'Unblock',
+          networkSettingsTitle: 'Network Settings', selectNetworkHeading: 'Select network to edit',
+          selectNetworkSub: 'Select one SSID; changes apply only to that network.',
+          currentSsidName: 'Current SSID name', newSsidLabel: 'New network name',
+          newPassLabel: 'Network password (required)', hideNetworkTitle: 'Hide network',
+          hideNetworkSub: 'Won\'t appear in Wi-Fi scans', saveChangesBtn: 'Save Locally',
+          speedTitle: 'Internet Speed Test', mbpsUnit: 'Mbps', readyToTest: 'Ready',
+          modeLive: 'Live Test', modeDemo: 'Offline Demo',
+          pingLabel: 'Ping ms', downloadLabel: 'Download', uploadLabel: 'Upload',
+          speedNoticeReady: 'Live mode connects to Cloudflare over HTTPS to measure real ping, download, and upload.',
+          startTestBtn: 'Start Test', retestBtn: 'Test Again', stopBtn: 'Stop',
+          speedHistoryTitle: 'Local Test History', clearBtn: 'Clear',
+          accountTitle: 'Account', loggedInAs: 'Logged in as',
+          newRouterLoginTitle: 'Login New Router', newRouterLoginSub: 'Setup or switch router',
+          appLangLabel: 'App Language', securityPinTitle: 'App Lock & Privacy',
+          pinEnabledSub: 'Enabled — Local PIN', pinDisabledSub: 'Disabled',
+          supportedModelsTitle: 'Supported Models',
+          backupTitle: 'Export Backup', backupSub: 'Save data as JSON file',
+          importBackupTitle: 'Import Backup', importBackupSub: 'Restore saved JSON file',
+          privacyTitle: 'Privacy Policy',
+          routerLoginPageTitle: 'Router Admin Login', routerLoginHeroTitle: 'Admin Credentials', routerLoginHeroSub: 'Enter the credentials printed on your router sticker to save locally on your device only', rlModelLabel: 'Router Model', rlIpLabel: 'Gateway IP', rlUserLabel: 'Admin Username', rlPassLabel: 'Admin Password', rlPrivacyNotice: 'Credentials are stored strictly on your device and never sent to any external server. In the Android APK, they connect directly to your router on your home Wi-Fi.', rlSaveBtn: 'Save Credentials Locally', rlOpenGatewayBtn: 'Open Router Page', rlClearPassBtn: 'Clear Password',
+          navHome: 'Home', navDevices: 'Devices', navSpeed: 'Speed', navAccount: 'Account',
+          visibleBadge: 'Visible', hiddenBadge: 'Hidden'
+        }
+      };
+
+      let state = loadState();
+      let deviceTab = 'active';
+      let speedMode = 'live'; // 'live' | 'demo'
+      let pinBuffer = '';
+      let lockMode = 'unlock';
+      let tempPin = '';
+      let isTestingSpeed = false;
+      let speedAbortController = null;
+      let demoTimer = null;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return JSON.parse(JSON.stringify(defaultState));
+          const parsed = JSON.parse(raw);
+          return {
+            ...JSON.parse(JSON.stringify(defaultState)),
+            ...parsed,
+            router: { ...defaultState.router, ...(parsed.router || {}) },
+            quota: { ...defaultState.quota, ...(parsed.quota || {}) },
+            schedule: { ...defaultState.schedule, ...(parsed.schedule || {}) },
+            devices: (parsed.devices || defaultState.devices).map(d => ({ limitMbps: 0, quotaGb: 0, usedGb: 0, autoCut: true, quotaReached: false, ...d }))
+          };
+        } catch (e) {
+          return JSON.parse(JSON.stringify(defaultState));
+        }
+      }
+
+      function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      }
+
+      function simpleHash(str) {
+        let h = 2166136261;
+        const salted = 'myrtr_local_' + str + '_v1';
+        for (let i = 0; i < salted.length; i++) {
+          h ^= salted.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return (h >>> 0).toString(16);
+      }
+
+      function t(key) {
+        return (i18n[state.lang] && i18n[state.lang][key]) || key;
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(window.__toastTimer);
+        window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      }
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        ta.remove();
+      }
+
+      function applyTheme() {
+        const html = document.documentElement;
+        html.classList.toggle('dark', state.theme === 'dark');
+        html.classList.toggle('light', state.theme !== 'dark');
+      }
+
+      function applyLanguage() {
+        const html = document.documentElement;
+        html.lang = state.lang;
+        html.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
+        document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.getAttribute('data-i18n')); });
+        document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.getAttribute('data-i18n-placeholder')); });
+
+        const arBtn = document.getElementById('langArBtn');
+        const enBtn = document.getElementById('langEnBtn');
+        if (state.lang === 'ar') {
+          arBtn.className = 'py-2.5 rounded-2xl text-xs font-bold transition bg-rtr-blue text-white';
+          enBtn.className = 'py-2.5 rounded-2xl text-xs font-bold transition bg-slate-100 dark:bg-rtr-darkBg text-slate-600 dark:text-slate-300';
+        } else {
+          enBtn.className = 'py-2.5 rounded-2xl text-xs font-bold transition bg-rtr-blue text-white';
+          arBtn.className = 'py-2.5 rounded-2xl text-xs font-bold transition bg-slate-100 dark:bg-rtr-darkBg text-slate-600 dark:text-slate-300';
+        }
+
+        const pinSub = document.getElementById('pinStatusSub');
+        pinSub.textContent = state.pinEnabled && state.pinHash ? t('pinEnabledSub') : t('pinDisabledSub');
+        pinSub.className = state.pinEnabled && state.pinHash ? 'text-[10px] text-emerald-500' : 'text-[10px] text-slate-400';
+      }
+
+      function showScreen(name) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+        const target = document.getElementById('screen-' + name);
+        if (target) target.classList.remove('hidden');
+
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          const match = btn.getAttribute('data-nav') === name || (name === 'network' && btn.getAttribute('data-nav') === 'home');
+          btn.classList.toggle('text-rtr-blue', match);
+          btn.classList.toggle('text-slate-400', !match);
+        });
+        renderAll();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function deviceIcon(type) {
+        if (type === 'laptop') return '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="12" rx="2"/><line x1="2" y1="20" x2="22" y2="20"/></svg>';
+        if (type === 'tv') return '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="13" rx="2"/><polyline points="17 2 12 7 7 2"/></svg>';
+        if (type === 'tablet') return '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>';
+        return '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>';
+      }
+
+      function renderHome() {
+        const primary = state.ssids[0] || { name: 'HomeWiFi' };
+        const activeCount = state.devices.filter(d => !d.blocked).length;
+        document.getElementById('heroSsidName').textContent = primary.name;
+        document.getElementById('heroRouterModel').textContent = state.router.model;
+        document.getElementById('heroGatewayIp').textContent = state.router.ip;
+        document.getElementById('heroDnsBadge').textContent = 'DNS: ' + (state.router.dnsPrimary || 'Auto');
+        document.getElementById('heroDevicesCount').textContent = activeCount;
+        document.getElementById('accountUsername').textContent = state.router.username || 'admin';
+        document.getElementById('heroLastSpeed').textContent = state.speedHistory.length ? state.speedHistory[0].dl : '--';
+
+        const total = Math.max(1, Number(state.quota.totalGb) || 200);
+        const used = Math.min(total, Math.max(0, Number(state.quota.usedGb) || 0));
+        const pct = Math.round((used / total) * 100);
+        const remain = (total - used).toFixed(0);
+        document.getElementById('heroQuotaPct').textContent = pct + '%';
+        document.getElementById('quotaProgressBar').style.width = pct + '%';
+        document.getElementById('quotaSummaryText').textContent = state.lang === 'ar'
+          ? `${used} من ${total} جيجا • متبقي ${remain} جيجا`
+          : `${used} / ${total} GB • ${remain} GB left`;
+
+        const schEl = document.getElementById('wifiScheduleMiniStatus');
+        schEl.textContent = state.schedule.enabled
+          ? (state.lang === 'ar' ? `جدولة مفعلة (${state.schedule.offTime})` : `Schedule ON (${state.schedule.offTime})`)
+          : '';
+      }
+
+      function renderDevices() {
+        const active = state.devices.filter(d => !d.blocked);
+        const blocked = state.devices.filter(d => d.blocked);
+        document.getElementById('countActiveTab').textContent = active.length;
+        document.getElementById('countBlockedTab').textContent = blocked.length;
+        document.getElementById('devicesSubtitle').textContent = state.lang === 'ar'
+          ? `${active.length} أجهزة متصلة • اضغط على أي جهاز لتحديد باقة الجيجات والسرعة`
+          : `${active.length} active devices • Tap a device to set GB quota or speed limit`;
+
+        const tabA = document.getElementById('tabActiveDevices');
+        const tabB = document.getElementById('tabBlockedDevices');
+        tabA.className = deviceTab === 'active'
+          ? 'py-2 rounded-xl text-xs font-bold bg-rtr-blue text-white transition'
+          : 'py-2 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-400 transition';
+        tabB.className = deviceTab === 'blocked'
+          ? 'py-2 rounded-xl text-xs font-bold bg-rose-500 text-white transition'
+          : 'py-2 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-400 transition';
+
+        const list = deviceTab === 'active' ? active : blocked;
+        const container = document.getElementById('devicesList');
+        if (!list.length) {
+          container.innerHTML = `<div class="bg-white dark:bg-rtr-darkCard border border-dashed border-slate-300 dark:border-rtr-darkBorder rounded-3xl p-6 text-center text-xs text-slate-400">${state.lang === 'ar' ? 'لا توجد أجهزة في هذه القائمة' : 'No devices in this list'}</div>`;
+          return;
+        }
+
+        container.innerHTML = list.map(d => `
+          <div class="bg-white dark:bg-rtr-darkCard border border-slate-200 dark:border-rtr-darkBorder rounded-2xl p-3.5 flex items-center justify-between gap-2.5">
+            <button data-edit-device="${d.id}" class="flex items-center gap-3 min-w-0 flex-1 text-start">
+              <div class="w-10 h-10 rounded-xl ${d.blocked ? 'bg-rose-500/15 text-rose-500' : 'bg-rtr-blue/15 text-rtr-blue'} flex items-center justify-center shrink-0">
+                ${deviceIcon(d.type)}
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xs font-bold truncate">${state.lang === 'ar' ? d.name : (d.enName || d.name)}</span>
+                  ${d.limitMbps > 0 && !d.blocked ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-500 text-[9px] font-mono shrink-0" dir="ltr">${d.limitMbps} Mbps</span>` : ''}
+                </div>
+                <div class="text-[10px] text-slate-500 dark:text-slate-400 truncate" dir="ltr">${d.ssid} • ${d.ip}</div>
+                <div class="text-[10px] font-mono text-slate-400 truncate" dir="ltr">${d.mac}</div>
+                ${d.quotaGb > 0 ? (() => {
+                  const pct = Math.min(100, Math.round((Number(d.usedGb || 0) / Number(d.quotaGb)) * 100));
+                  const barColor = pct >= 100 ? 'bg-rose-500' : (pct >= 80 ? 'bg-amber-500' : 'bg-rtr-emerald');
+                  return `<div class="mt-1.5 space-y-1">
+                    <div class="flex items-center justify-between text-[9px] font-mono" dir="ltr">
+                      <span class="${pct >= 100 ? 'text-rose-500 font-bold' : 'text-slate-400'}">${Number(d.usedGb || 0).toFixed(1)} / ${d.quotaGb} GB</span>
+                      ${d.quotaReached ? `<span class="px-1.5 py-0.2 rounded bg-rose-500/20 text-rose-500 font-sans font-bold">${state.lang === 'ar' ? 'انتهت الباقة' : 'Quota hit'}</span>` : (d.autoCut ? `<span class="text-emerald-500">${state.lang === 'ar' ? 'قطع تلقائي' : 'Auto-cut'}</span>` : '')}
+                    </div>
+                    <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                      <div class="h-full rounded-full ${barColor} transition-all" style="width:${pct}%"></div>
+                    </div>
+                  </div>`;
+                })() : ''}
+              </div>
+            </button>
+            <button data-toggle-block="${d.id}" class="px-3 py-2 rounded-xl text-[11px] font-bold shrink-0 active:scale-95 transition ${d.blocked ? 'bg-emerald-500/15 text-emerald-500' : 'bg-rose-500/15 text-rose-500'}">
+              ${d.blocked ? t('unblockBtn') : t('blockBtn')}
+            </button>
+          </div>
+        `).join('');
+
+        container.querySelectorAll('[data-toggle-block]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const dev = state.devices.find(x => x.id === btn.getAttribute('data-toggle-block'));
+            if (!dev) return;
+            dev.blocked = !dev.blocked;
+            if (!dev.blocked) dev.quotaReached = false;
+            saveState();
+            renderAll();
+            showToast(dev.blocked
+              ? (state.lang === 'ar' ? `تم حظر ${dev.name} محليًا` : `${dev.enName || dev.name} blocked`)
+              : (state.lang === 'ar' ? `تم إلغاء حظر ${dev.name}` : `${dev.enName || dev.name} unblocked`));
+          });
+        });
+        container.querySelectorAll('[data-edit-device]').forEach(btn => {
+          btn.addEventListener('click', () => openDeviceDetailModal(btn.getAttribute('data-edit-device')));
+        });
+      }
+
+      function renderNetwork() {
+        const listEl = document.getElementById('ssidSelectorList');
+        const selected = state.ssids.find(s => s.id === state.selectedSsidId) || state.ssids[0];
+        listEl.innerHTML = state.ssids.map(s => {
+          const isSel = s.id === selected.id;
+          return `
+            <button data-select-ssid="${s.id}" class="w-full p-3 rounded-2xl border transition flex items-center justify-between ${isSel ? 'border-rtr-blue bg-blue-500/10' : 'border-slate-200 dark:border-rtr-darkBorder bg-slate-50 dark:bg-rtr-darkBg'}">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl ${s.hidden ? 'bg-slate-400/20 text-slate-400' : 'bg-rtr-blue text-white'} flex items-center justify-center shrink-0">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor"/></svg>
+                </div>
+                <div class="text-start">
+                  <div class="flex items-center gap-2"><span class="text-xs font-bold">${s.id}</span><span class="text-[10px] font-semibold text-rtr-blue">${s.band}</span></div>
+                  <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-[160px]">${s.name}</div>
+                </div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${s.hidden ? 'bg-amber-500/15 text-amber-500' : 'bg-emerald-500/15 text-emerald-500'}">
+                ${s.hidden ? t('hiddenBadge') : t('visibleBadge')}
+              </span>
+            </button>`;
+        }).join('');
+
+        listEl.querySelectorAll('[data-select-ssid]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.selectedSsidId = btn.getAttribute('data-select-ssid');
+            saveState();
+            renderNetwork();
+          });
+        });
+
+        document.getElementById('selectedSsidBannerText').textContent = state.lang === 'ar'
+          ? `التعديل سيُطبق على: ${selected.id} — ${selected.name}`
+          : `Editing: ${selected.id} — ${selected.name}`;
+        document.getElementById('currentSelectedSsidName').textContent = selected.name;
+        document.getElementById('newSsidInput').value = selected.name;
+        document.getElementById('newSsidPassInput').value = selected.password;
+        document.getElementById('hideNetworkToggle').checked = !!selected.hidden;
+        updatePasswordStrength(selected.password);
+      }
+
+      function updatePasswordStrength(pw) {
+        const bar = document.getElementById('passStrengthBar');
+        const label = document.getElementById('passStrengthLabel');
+        let score = 0;
+        if (pw.length >= 8) score++;
+        if (pw.length >= 12) score++;
+        if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) score++;
+        if (/\d/.test(pw) && /[^A-Za-z0-9]/.test(pw)) score++;
+        const pct = [15, 35, 60, 82, 100][score];
+        const colors = ['bg-rose-500', 'bg-rose-500', 'bg-amber-500', 'bg-sky-500', 'bg-rtr-emerald'];
+        const labelsAr = ['ضعيفة', 'ضعيفة', 'متوسطة', 'قوية', 'ممتازة'];
+        const labelsEn = ['Weak', 'Weak', 'Fair', 'Strong', 'Excellent'];
+        bar.style.width = pw.length ? pct + '%' : '0%';
+        bar.className = `h-full transition-all duration-300 ${colors[score]}`;
+        label.textContent = pw.length ? (state.lang === 'ar' ? labelsAr[score] : labelsEn[score]) : '';
+      }
+
+      function renderSpeedHistory() {
+        const el = document.getElementById('speedHistoryList');
+        if (!state.speedHistory.length) {
+          el.innerHTML = `<p class="text-center py-2 text-[11px] text-slate-400">${state.lang === 'ar' ? 'لا توجد اختبارات مسجلة بعد' : 'No saved tests yet'}</p>`;
+          return;
+        }
+        el.innerHTML = state.speedHistory.slice(0, 6).map(h => `
+          <div class="flex items-center justify-between py-2 border-b border-slate-100 dark:border-rtr-darkBorder last:border-0">
+            <div class="flex items-center gap-1.5">
+              <span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${h.mode === 'live' ? 'bg-emerald-500/15 text-emerald-500' : 'bg-amber-500/15 text-amber-500'}">${h.mode === 'live' ? (state.lang === 'ar' ? 'حقيقي' : 'LIVE') : (state.lang === 'ar' ? 'تجريبي' : 'DEMO')}</span>
+              <span class="text-[10px] text-slate-400">${h.time}</span>
+            </div>
+            <div class="flex items-center gap-2.5 font-mono text-[11px]" dir="ltr">
+              <span class="text-rtr-blue font-bold">↓${h.dl}</span>
+              <span class="text-rtr-emerald font-bold">↑${h.ul}</span>
+              <span class="text-slate-400">${h.ping}ms</span>
+            </div>
+          </div>`).join('');
+      }
+
+      function renderRouterLogin() {
+        const sel = document.getElementById('rlModelSelect');
+        const custom = document.getElementById('rlModelCustom');
+        const ip = document.getElementById('rlGatewayIp');
+        const user = document.getElementById('rlUsername');
+        const pass = document.getElementById('rlPassword');
+        const status = document.getElementById('rlSavedStatus');
+        if (!sel) return;
+
+        const hasPreset = Array.from(sel.options).some(o => o.value === state.router.model);
+        if (hasPreset) {
+          sel.value = state.router.model;
+          custom.classList.add('hidden');
+        } else {
+          sel.value = 'custom';
+          custom.value = state.router.model || '';
+          custom.classList.remove('hidden');
+        }
+        ip.value = state.router.ip || '192.168.1.1';
+        user.value = state.router.username || 'admin';
+        pass.value = state.router.password || '';
+        status.textContent = state.router.password
+          ? (state.lang === 'ar' ? '✓ توجد كلمة سر محفوظة محليًا' : '✓ Password saved locally')
+          : (state.lang === 'ar' ? 'لا توجد كلمة سر محفوظة بعد' : 'No password saved yet');
+      }
+
+      function renderAll() {
+        applyTheme();
+        applyLanguage();
+        renderHome();
+        renderDevices();
+        renderNetwork();
+        renderSpeedHistory();
+        renderRouterLogin();
+      }
+
+      // ================== FIXED SPEED TEST (REAL CLOUDFLARE HTTPS + DEMO FALLBACK) ==================
+      function setGauge(mbps) {
+        const maxScale = 120;
+        const circumference = 477.5;
+        const clamped = Math.max(0, Math.min(mbps, maxScale));
+        const offset = circumference - (clamped / maxScale) * circumference;
+        document.getElementById('speedGaugeArc').setAttribute('stroke-dashoffset', offset.toFixed(1));
+        document.getElementById('speedMainValue').textContent = mbps.toFixed(1);
+      }
+
+      function updateSparkline(samples) {
+        const poly = document.getElementById('sparkLinePath');
+        if (!samples.length) { poly.setAttribute('points', ''); return; }
+        const maxV = Math.max(20, ...samples);
+        const stepX = samples.length > 1 ? 300 / (samples.length - 1) : 300;
+        const pts = samples.map((v, i) => `${(i * stepX).toFixed(1)},${(46 - (v / maxV) * 40).toFixed(1)}`).join(' ');
+        poly.setAttribute('points', pts);
+      }
+
+      function setSpeedMode(mode) {
+        speedMode = mode;
+        const liveBtn = document.getElementById('speedModeLiveBtn');
+        const demoBtn = document.getElementById('speedModeDemoBtn');
+        const badge = document.getElementById('speedModeBadge');
+        if (mode === 'live') {
+          liveBtn.className = 'py-1.5 rounded-xl text-[11px] font-bold bg-rtr-blue text-white transition';
+          demoBtn.className = 'py-1.5 rounded-xl text-[11px] font-bold text-slate-500 dark:text-slate-400 transition';
+          badge.textContent = 'Cloudflare';
+          badge.className = 'px-2.5 py-1 rounded-full text-[10px] font-bold bg-blue-500/15 text-rtr-blue border border-blue-500/25';
+        } else {
+          demoBtn.className = 'py-1.5 rounded-xl text-[11px] font-bold bg-amber-500 text-white transition';
+          liveBtn.className = 'py-1.5 rounded-xl text-[11px] font-bold text-slate-500 dark:text-slate-400 transition';
+          badge.textContent = state.lang === 'ar' ? 'تجريبي' : 'DEMO';
+          badge.className = 'px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-500 border border-amber-500/25';
+        }
+      }
+
+      async function measureRealSpeedTest(signal) {
+        const phaseEl = document.getElementById('speedPhaseLabel');
+        const banner = document.getElementById('speedNoticeBanner');
+        const samples = [];
+
+        // 1) PING & JITTER (4 lightweight HTTPS probes)
+        phaseEl.textContent = state.lang === 'ar' ? 'قياس البينغ...' : 'PING...';
+        const pings = [];
+        for (let i = 0; i < 4; i++) {
+          const t0 = performance.now();
+          await fetch('https://speed.cloudflare.com/__down?bytes=0&r=' + Date.now() + '_' + i, {
+            method: 'GET', cache: 'no-store', signal
+          });
+          pings.push(Math.max(1, performance.now() - t0));
+        }
+        const avgPing = Math.round(pings.reduce((a, b) => a + b, 0) / pings.length);
+        let jitterSum = 0;
+        for (let i = 1; i < pings.length; i++) jitterSum += Math.abs(pings[i] - pings[i - 1]);
+        const jitter = Math.round(pings.length > 1 ? jitterSum / (pings.length - 1) : 0);
+        document.getElementById('pingValue').textContent = avgPing;
+        document.getElementById('jitterValue').textContent = jitter + 'ms';
+
+        // 2) DOWNLOAD (Streaming 4 MB chunk for real Mbps)
+        phaseEl.textContent = state.lang === 'ar' ? 'قياس التحميل...' : 'DOWNLOAD...';
+        const dlStart = performance.now();
+        const dlRes = await fetch('https://speed.cloudflare.com/__down?bytes=4000000&r=' + Date.now(), {
+          method: 'GET', cache: 'no-store', signal
+        });
+        let receivedBytes = 0;
+        if (dlRes.body && dlRes.body.getReader) {
+          const reader = dlRes.body.getReader();
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            receivedBytes += value.byteLength;
+            const elapsed = Math.max(0.05, (performance.now() - dlStart) / 1000);
+            const mbps = (receivedBytes * 8) / (elapsed * 1e6);
+            setGauge(mbps);
+            samples.push(mbps);
+            if (samples.length > 40) samples.shift();
+            updateSparkline(samples);
+          }
+        } else {
+          const buf = await dlRes.arrayBuffer();
+          receivedBytes = buf.byteLength;
+        }
+        const dlElapsed = Math.max(0.1, (performance.now() - dlStart) / 1000);
+        const finalDl = Number(((receivedBytes * 8) / (dlElapsed * 1e6)).toFixed(1));
+        setGauge(finalDl);
+        document.getElementById('downloadValue').textContent = finalDl.toFixed(1);
+
+        // 3) UPLOAD (1 MB POST)
+        phaseEl.textContent = state.lang === 'ar' ? 'قياس الرفع...' : 'UPLOAD...';
+        const payload = new Uint8Array(1000000);
+        const ulStart = performance.now();
+        await fetch('https://speed.cloudflare.com/__up', {
+          method: 'POST', body: payload, cache: 'no-store', signal
+        });
+        const ulElapsed = Math.max(0.1, (performance.now() - ulStart) / 1000);
+        const finalUl = Number(((payload.byteLength * 8) / (ulElapsed * 1e6)).toFixed(1));
+        document.getElementById('uploadValue').textContent = finalUl.toFixed(1);
+        setGauge(finalDl);
+
+        banner.className = 'px-4 py-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-xs text-emerald-500 text-center';
+        banner.textContent = state.lang === 'ar'
+          ? 'تم القياس الحقيقي المباشر عبر Cloudflare بنجاح.'
+          : 'Live measurement completed via Cloudflare HTTPS.';
+
+        return { dl: finalDl.toFixed(1), ul: finalUl.toFixed(1), ping: avgPing, mode: 'live' };
+      }
+
+      function runDemoSpeedTest() {
+        return new Promise(resolve => {
+          const phaseEl = document.getElementById('speedPhaseLabel');
+          const banner = document.getElementById('speedNoticeBanner');
+          phaseEl.textContent = state.lang === 'ar' ? 'محاكاة تجريبية...' : 'DEMO...';
+          const ping = Math.floor(14 + Math.random() * 14);
+          const jitter = Math.floor(2 + Math.random() * 5);
+          document.getElementById('pingValue').textContent = ping;
+          document.getElementById('jitterValue').textContent = jitter + 'ms';
+          const targetDl = Number((58 + Math.random() * 32).toFixed(1));
+          const targetUl = Number((12 + Math.random() * 16).toFixed(1));
+          const samples = [];
+          let step = 0;
+          const total = 26;
+          demoTimer = setInterval(() => {
+            if (!isTestingSpeed) { clearInterval(demoTimer); return; }
+            step++;
+            const p = step / total;
+            const eased = 1 - Math.pow(1 - p, 3);
+            const cur = Math.max(1, targetDl * eased + (step < total ? (Math.random() - 0.5) * 5 : 0));
+            setGauge(cur);
+            samples.push(cur);
+            updateSparkline(samples);
+            if (step >= total) {
+              clearInterval(demoTimer);
+              document.getElementById('downloadValue').textContent = targetDl.toFixed(1);
+              document.getElementById('uploadValue').textContent = targetUl.toFixed(1);
+              setGauge(targetDl);
+              banner.className = 'px-4 py-2.5 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-500 text-center';
+              banner.textContent = state.lang === 'ar'
+                ? 'هذه أرقام تجربة واجهة فقط وليست سرعة الإنترنت الفعلية.'
+                : 'These are demo values only, not your real connection speed.';
+              resolve({ dl: targetDl.toFixed(1), ul: targetUl.toFixed(1), ping, mode: 'demo' });
+            }
+          }, 65);
+        });
+      }
+
+      async function startSpeedTest() {
+        if (isTestingSpeed) return;
+        isTestingSpeed = true;
+        const startBtn = document.getElementById('startSpeedTestBtn');
+        const stopBtn = document.getElementById('stopSpeedTestBtn');
+        const banner = document.getElementById('speedNoticeBanner');
+        startBtn.disabled = true;
+        startBtn.classList.add('opacity-60');
+        stopBtn.classList.remove('hidden');
+        document.getElementById('pingValue').textContent = '--';
+        document.getElementById('jitterValue').textContent = '--';
+        document.getElementById('downloadValue').textContent = '--';
+        document.getElementById('uploadValue').textContent = '--';
+        updateSparkline([]);
+        setGauge(0);
+
+        let result = null;
+        try {
+          if (speedMode === 'live') {
+            speedAbortController = new AbortController();
+            result = await measureRealSpeedTest(speedAbortController.signal);
+          } else {
+            result = await runDemoSpeedTest();
+          }
+        } catch (err) {
+          if (err && err.name === 'AbortError') {
+            document.getElementById('speedPhaseLabel').textContent = state.lang === 'ar' ? 'تم الإيقاف' : 'Stopped';
+          } else {
+            banner.className = 'px-4 py-2.5 rounded-2xl bg-rose-500/10 border border-rose-500/25 text-xs text-rose-400 text-center';
+            banner.textContent = state.lang === 'ar'
+              ? 'تعذر الاتصال بخادم القياس الحقيقي من هذه البيئة. تم التبديل للتجربة أو يمكنك المحاولة عند فتح الملف على هاتفك بالإنترنت.'
+              : 'Could not reach Cloudflare from this environment. Open the file on your phone with internet or switch to Demo mode.';
+            document.getElementById('speedPhaseLabel').textContent = state.lang === 'ar' ? 'فشل الاتصال' : 'Offline';
+          }
+        }
+
+        if (result) {
+          document.getElementById('speedPhaseLabel').textContent = state.lang === 'ar' ? 'اكتمل' : 'Done';
+          state.speedHistory.unshift({
+            ...result,
+            time: new Date().toLocaleTimeString(state.lang === 'ar' ? 'ar-EG' : 'en-US', { hour: '2-digit', minute: '2-digit' })
+          });
+          state.speedHistory = state.speedHistory.slice(0, 10);
+          saveState();
+          renderSpeedHistory();
+          renderHome();
+        }
+
+        isTestingSpeed = false;
+        speedAbortController = null;
+        startBtn.disabled = false;
+        startBtn.classList.remove('opacity-60');
+        startBtn.textContent = t('retestBtn');
+        stopBtn.classList.add('hidden');
+      }
+
+      // ================== MODALS ==================
+      function showModal(html) {
+        const back = document.getElementById('modalBackdrop');
+        document.getElementById('modalContent').innerHTML = html;
+        back.classList.remove('hidden');
+        back.onclick = e => { if (e.target === back) closeModal(); };
+      }
+      function closeModal() { document.getElementById('modalBackdrop').classList.add('hidden'); }
+
+      function openDeviceDetailModal(id) {
+        const dev = state.devices.find(x => x.id === id);
+        if (!dev) return;
+        showModal(`
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold">${state.lang === 'ar' ? 'إعدادات الجهاز والسرعة' : 'Device & Speed Limit'}</h3>
+            <button onclick="document.getElementById('modalBackdrop').classList.add('hidden')" class="text-slate-400 text-lg leading-none">&times;</button>
+          </div>
+          <div class="space-y-3 text-xs">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">${state.lang === 'ar' ? 'اسم الجهاز' : 'Device Name'}</label>
+              <input id="mdName" value="${dev.name}" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-rtr-darkBg border border-slate-200 dark:border-rtr-darkBorder" />
+            </div>
+            <div class="p-3 rounded-2xl bg-slate-100 dark:bg-rtr-darkBg space-y-2.5 border border-slate-200/70 dark:border-rtr-darkBorder">
+              <div class="flex justify-between items-center">
+                <span class="font-bold text-amber-500">${state.lang === 'ar' ? 'باقة الجيجات لهذا الجهاز (GB)' : 'Device Data Quota (GB)'}</span>
+                <span id="mdQuotaBadge" class="text-[10px] font-mono text-slate-400" dir="ltr">${dev.quotaGb > 0 ? `${Number(dev.usedGb || 0).toFixed(1)} / ${dev.quotaGb} GB` : (state.lang === 'ar' ? 'بلا حد' : 'Unlimited')}</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[10px] text-slate-400 mb-1">${state.lang === 'ar' ? 'الحد الأقصى (GB)' : 'Quota Limit (GB)'}</label>
+                  <input id="mdQuotaGb" type="number" min="0" step="1" value="${dev.quotaGb || 0}" class="w-full px-2.5 py-2 rounded-xl bg-white dark:bg-rtr-darkCard border border-slate-200 dark:border-rtr-darkBorder font-mono" />
+                </div>
+                <div>
+                  <label class="block text-[10px] text-slate-400 mb-1">${state.lang === 'ar' ? 'المستهلك الحالي (GB)' : 'Used (GB)'}</label>
+                  <input id="mdUsedGb" type="number" min="0" step="0.5" value="${Number(dev.usedGb || 0)}" class="w-full px-2.5 py-2 rounded-xl bg-white dark:bg-rtr-darkCard border border-slate-200 dark:border-rtr-darkBorder font-mono" />
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <button id="mdAdd1GbBtn" type="button" class="flex-1 py-1.5 rounded-xl bg-amber-500/15 text-amber-500 font-bold text-[11px] hover:bg-amber-500/25">+1 GB</button>
+                <button id="mdResetUsageBtn" type="button" class="flex-1 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-300 font-bold text-[11px]">${state.lang === 'ar' ? 'تصفير الاستهلاك' : 'Reset Used'}</button>
+              </div>
+              <label class="flex items-center justify-between pt-1 cursor-pointer">
+                <span class="text-[11px] font-semibold">${state.lang === 'ar' ? 'قطع النت تلقائيًا عند الوصول للحد' : 'Auto-block when quota reached'}</span>
+                <input id="mdAutoCut" type="checkbox" ${dev.autoCut !== false ? 'checked' : ''} class="w-4 h-4 accent-rose-500" />
+              </label>
+            </div>
+            <div class="p-3 rounded-2xl bg-slate-100 dark:bg-rtr-darkBg space-y-2">
+              <div class="flex justify-between items-center">
+                <span class="font-bold">${state.lang === 'ar' ? 'الحد الأقصى للسرعة (QoS)' : 'Max Speed Limit (QoS)'}</span>
+                <span id="mdLimitLabel" class="font-mono text-rtr-blue font-bold" dir="ltr">${dev.limitMbps > 0 ? dev.limitMbps + ' Mbps' : (state.lang === 'ar' ? 'بلا حد' : 'Unlimited')}</span>
+              </div>
+              <input id="mdLimitRange" type="range" min="0" max="100" step="5" value="${dev.limitMbps || 0}" class="w-full" />
+            </div>
+            <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-100 dark:bg-rtr-darkBg font-mono text-[11px]" dir="ltr">
+              <span>${dev.mac}</span>
+              <button id="mdCopyMac" class="text-rtr-blue font-bold">${state.lang === 'ar' ? 'نسخ' : 'Copy'}</button>
+            </div>
+            <button id="mdSaveBtn" class="w-full py-3 rounded-2xl bg-rtr-blue text-white font-bold">${state.lang === 'ar' ? 'حفظ الإعدادات' : 'Save'}</button>
+          </div>
+        `);
+        document.getElementById('mdLimitRange').addEventListener('input', e => {
+          const v = Number(e.target.value);
+          document.getElementById('mdLimitLabel').textContent = v > 0 ? v + ' Mbps' : (state.lang === 'ar' ? 'بلا حد' : 'Unlimited');
+        });
+        document.getElementById('mdCopyMac').addEventListener('click', () => {
+          copyText(dev.mac);
+          showToast(state.lang === 'ar' ? 'تم نسخ الماك' : 'MAC copied');
+        });
+        const syncBadge = () => {
+          const q = Number(document.getElementById('mdQuotaGb').value) || 0;
+          const u = Number(document.getElementById('mdUsedGb').value) || 0;
+          document.getElementById('mdQuotaBadge').textContent = q > 0 ? `${u.toFixed(1)} / ${q} GB` : (state.lang === 'ar' ? 'بلا حد' : 'Unlimited');
+        };
+        document.getElementById('mdQuotaGb').addEventListener('input', syncBadge);
+        document.getElementById('mdUsedGb').addEventListener('input', syncBadge);
+        document.getElementById('mdAdd1GbBtn').addEventListener('click', () => {
+          const uEl = document.getElementById('mdUsedGb');
+          uEl.value = (Number(uEl.value || 0) + 1).toFixed(1);
+          syncBadge();
+        });
+        document.getElementById('mdResetUsageBtn').addEventListener('click', () => {
+          document.getElementById('mdUsedGb').value = '0';
+          syncBadge();
+        });
+        document.getElementById('mdSaveBtn').addEventListener('click', () => {
+          const newName = document.getElementById('mdName').value.trim();
+          if (newName) { dev.name = newName; dev.enName = newName; }
+          dev.limitMbps = Number(document.getElementById('mdLimitRange').value);
+          dev.quotaGb = Math.max(0, Number(document.getElementById('mdQuotaGb').value) || 0);
+          dev.usedGb = Math.max(0, Number(document.getElementById('mdUsedGb').value) || 0);
+          dev.autoCut = document.getElementById('mdAutoCut').checked;
+
+          let autoBlockedNow = false;
+          if (dev.autoCut && dev.quotaGb > 0 && dev.usedGb >= dev.quotaGb) {
+            dev.blocked = true;
+            dev.quotaReached = true;
+            autoBlockedNow = true;
+            deviceTab = 'blocked';
+          } else {
+            dev.quotaReached = false;
+          }
+
+          saveState();
+          closeModal();
+          renderAll();
+          showToast(autoBlockedNow
+            ? (state.lang === 'ar' ? `انتهت باقة ${dev.name} — تم قطع النت وحظره تلقائيًا` : `${dev.enName || dev.name} reached its quota and was auto-blocked`)
+            : (state.lang === 'ar' ? 'تم حفظ باقة الجهاز وإعداداته' : 'Device quota & settings saved'));
+        });
+      }
+
+      function openDnsModal() {
+        const presets = [
+          { name: 'Cloudflare', p: '1.1.1.1', s: '1.0.0.1', descAr: 'الأسرع والأكثر خصوصية', descEn: 'Fast & private' },
+          { name: 'Google DNS', p: '8.8.8.8', s: '8.8.4.4', descAr: 'ثابت وموثوق للألعاب', descEn: 'Reliable & stable' },
+          { name: 'AdGuard DNS', p: '94.140.14.14', s: '94.140.15.15', descAr: 'حجب الإعلانات والتتبع', descEn: 'Blocks ads & trackers' },
+          { name: 'Family Shield', p: '1.1.1.3', s: '1.0.0.3', descAr: 'حماية عائلية وحجب مواقع ضارة', descEn: 'Malware & adult filter' }
+        ];
+        showModal(`
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold">${t('toolDns')}</h3>
+            <button onclick="document.getElementById('modalBackdrop').classList.add('hidden')" class="text-slate-400 text-lg leading-none">&times;</button>
+          </div>
+          <div class="space-y-2">
+            ${presets.map(x => `
+              <button data-dns-pick="${x.name}|${x.p}|${x.s}" class="w-full p-3 rounded-2xl border transition flex items-center justify-between ${state.router.dnsPrimary === x.p ? 'border-rtr-blue bg-blue-500/10' : 'border-slate-200 dark:border-rtr-darkBorder bg-slate-50 dark:bg-rtr-darkBg'}">
+                <div class="text-start">
+                  <div class="text-xs font-bold">${x.name}</div>
+                  <div class="text-[10px] text-slate-400">${state.lang === 'ar' ? x.descAr : x.descEn}</div>
+                </div>
+                <span class="text-[11px] font-mono text-rtr-blue" dir="ltr">${x.p}</span>
+              </button>
+            `).join('')}
+          </div>
+        `);
+        document.querySelectorAll('[data-dns-pick]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const [name, p, s] = btn.getAttribute('data-dns-pick').split('|');
+            state.router.dnsName = name;
+            state.router.dnsPrimary = p;
+            state.router.dnsSecondary = s;
+            saveState();
+            closeModal();
+            renderHome();
+            showToast(state.lang === 'ar' ? `تم حفظ ${name} محليًا` : `${name} saved locally`);
+          });
+        });
+      }
+
+      function openScheduleModal() {
+        showModal(`
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold">${t('toolSchedule')}</h3>
+            <button onclick="document.getElementById('modalBackdrop').classList.add('hidden')" class="text-slate-400 text-lg leading-none">&times;</button>
+          </div>
+          <div class="space-y-3 text-xs">
+            <label class="flex items-center justify-between p-3 rounded-2xl bg-slate-100 dark:bg-rtr-darkBg cursor-pointer">
+              <span class="font-bold">${state.lang === 'ar' ? 'تفعيل الجدولة التلقائية' : 'Enable Auto Schedule'}</span>
+              <input id="schEnabled" type="checkbox" ${state.schedule.enabled ? 'checked' : ''} class="w-5 h-5 accent-blue-500" />
+            </label>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[10px] text-slate-400 mb-1">${state.lang === 'ar' ? 'وقت الفصل' : 'Turn Off'}</label>
+                <input id="schOff" type="time" value="${state.schedule.offTime}" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-rtr-darkBg border border-slate-200 dark:border-rtr-darkBorder" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-slate-400 mb-1">${state.lang === 'ar' ? 'وقت التشغيل' : 'Turn On'}</label>
+                <input id="schOn" type="time" value="${state.schedule.onTime}" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-rtr-darkBg border border-slate-200 dark:border-rtr-darkBorder" />
+              </div>
+            </div>
+            <button id="saveScheduleBtn" class="w-full py-3 rounded-2xl bg-rtr-blue text-white font-bold">${state.lang === 'ar' ? 'حفظ الجدول' : 'Save Schedule'}</button>
+          </div>
+        `);
+        document.getElementById('saveScheduleBtn').addEventListener('click', () => {
+          state.schedule.enabled = document.getElementById('schEnabled').checked;
+          state.schedule.offTime = document.getElementById('schOff').value || '01:00';
+          state.schedule.onTime = document.getElementById('schOn').value || '07:00';
+          saveState();
+          closeModal();
+          renderHome();
+          showToast(state.lang === 'ar' ? 'تم حفظ جدول الواي فاي' : 'Schedule saved');
+        });
+      }
+
+      function openQuotaModal() {
+        showModal(`
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold">${t('quotaTitle')}</h3>
+            <button onclick="document.getElementById('modalBackdrop').classList.add('hidden')" class="text-slate-400 text-lg leading-none">&times;</button>
+          </div>
+          <div class="space-y-3 text-xs">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">${state.lang === 'ar' ? 'حجم الباقة الشهري (GB)' : 'Monthly Quota (GB)'}</label>
+              <input id="qTotal" type="number" min="1" value="${state.quota.totalGb}" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-rtr-darkBg border border-slate-200 dark:border-rtr-darkBorder" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">${state.lang === 'ar' ? 'الاستهلاك الحالي (GB)' : 'Used So Far (GB)'}</label>
+              <input id="qUsed" type="number" min="0" value="${state.quota.usedGb}" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-rtr-darkBg border border-slate-200 dark:border-rtr-darkBorder" />
+            </div>
+            <button id="saveQuotaBtn" class="w-full py-3 rounded-2xl bg-amber-500 text-white font-bold">${state.lang === 'ar' ? 'تحديث الباقة' : 'Update Quota'}</button>
+          </div>
+        `);
+        document.getElementById('saveQuotaBtn').addEventListener('click', () => {
+          state.quota.totalGb = Math.max(1, Number(document.getElementById('qTotal').value) || 200);
+          state.quota.usedGb = Math.max(0, Number(document.getElementById('qUsed').value) || 0);
+          saveState();
+          closeModal();
+          renderHome();
+          showToast(state.lang === 'ar' ? 'تم تحديث بيانات الباقة' : 'Quota updated');
+        });
+      }
+
+      function openRebootModal() {
+        showModal(`
+          <div class="text-center space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-rose-500/15 text-rose-500 flex items-center justify-center mx-auto">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+            </div>
+            <h3 class="text-sm font-bold">${state.lang === 'ar' ? 'إعادة تشغيل الراوتر؟' : 'Reboot Router?'}</h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">${state.lang === 'ar' ? 'محاكاة محلية لطلب إعادة تشغيل الراوتر (للتشغيل الفعلي يلزم تطبيق Android أصلي).' : 'Local simulation preview (native Android APK required for real reboot).'}</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="document.getElementById('modalBackdrop').classList.add('hidden')" class="py-2.5 rounded-2xl bg-slate-100 dark:bg-rtr-darkBg text-xs font-bold">${state.lang === 'ar' ? 'إلغاء' : 'Cancel'}</button>
+              <button id="confirmRebootBtn" class="py-2.5 rounded-2xl bg-rose-500 text-white text-xs font-bold">${state.lang === 'ar' ? 'تأكيد' : 'Confirm'}</button>
+            </div>
+          </div>
+        `);
+        document.getElementById('confirmRebootBtn').addEventListener('click', () => {
+          closeModal();
+          showToast(state.lang === 'ar' ? 'تم إرسال أمر إعادة التشغيل (محاكاة)' : 'Reboot signal simulated');
+        });
+      }
+
+      function buildQrSvg(text) {
+        let seed = 0;
+        for (let i = 0; i < text.length; i++) seed = (seed * 31 + text.charCodeAt(i)) >>> 0;
+        const size = 21;
+        let rects = '';
+        const isFinder = (r, c) => (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            if (isFinder(r, c)) {
+              const lr = r >= size - 7 ? r - (size - 7) : r;
+              const lc = c >= size - 7 ? c - (size - 7) : c;
+              if (lr === 0 || lr === 6 || lc === 0 || lc === 6 || (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4)) {
+                rects += `<rect x="${c}" y="${r}" width="1" height="1" fill="#0F172A"/>`;
+              }
+            } else {
+              seed = (seed * 1664525 + 1013904223) >>> 0;
+              if ((seed >>> 24) % 2 === 0) rects += `<rect x="${c}" y="${r}" width="1" height="1" fill="#0F172A"/>`;
+            }
+          }
+        }
+        return `<svg viewBox="0 0 ${size} ${size}" class="w-44 h-44 bg-white p-2.5 rounded-2xl mx-auto shadow">${rects}</svg>`;
+      }
+
+      function openQrModal() {
+        const s = state.ssids.find(x => x.id === state.selectedSsidId) || state.ssids[0];
+        const payload = `WIFI:T:WPA;S:${s.name};P:${s.password};H:${s.hidden ? 'true' : 'false'};;`;
+        showModal(`
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold">${state.lang === 'ar' ? 'مشاركة الشبكة برمز QR' : 'Share Wi-Fi via QR'}</h3>
+            <button onclick="document.getElementById('modalBackdrop').classList.add('hidden')" class="text-slate-400 text-lg leading-none">&times;</button>
+          </div>
+          ${buildQrSvg(payload)}
+          <div class="bg-slate-100 dark:bg-rtr-darkBg rounded-2xl p-3 space-y-1.5 text-xs">
+            <div class="flex justify-between"><span class="text-slate-400">${state.lang === 'ar' ? 'الشبكة:' : 'SSID:'}</span><strong>${s.name}</strong></div>
+            <div class="flex justify-between"><span class="text-slate-400">${state.lang === 'ar' ? 'كلمة السر:' : 'Password:'}</span><strong dir="ltr" class="font-mono">${s.password}</strong></div>
+          </div>
+          <button id="copyWifiPassBtn" class="w-full py-2.5 rounded-2xl bg-rtr-blue text-white text-xs font-bold">${state.lang === 'ar' ? 'نسخ كلمة السر' : 'Copy Password'}</button>
+        `);
+        document.getElementById('copyWifiPassBtn').addEventListener('click', () => {
+          copyText(s.password);
+          showToast(state.lang === 'ar' ? 'تم نسخ كلمة السر' : 'Password copied');
+        });
+      }
+
+      function openRouterLoginModal() {
+        showModal(`
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold">${state.lang === 'ar' ? 'بيانات الراوتر المحلية' : 'Local Router Profile'}</h3>
+            <button onclick="document.getElementById('modalBackdrop').classList.add('hidden')" class="text-slate-400 text-lg leading-none">&times;</button>
+          </div>
+          <div class="space-y-2.5 text-xs">
+            <div><label class="block text-[11px] text-slate-400 mb-1">${state.lang === 'ar' ? 'موديل الراوتر' : 'Router Model'}</label><input id="mRouterModel" value="${state.router.model}" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-rtr-darkBg border border-slate-200 dark:border-rtr-darkBorder" /></div>
+            <div><label class="block text-[11px] text-slate-400 mb-1">Gateway IP</label><input id="mRouterIp" dir="ltr" value="${state.router.ip}" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-rtr-darkBg border border-slate-200 dark:border-rtr-darkBorder font-mono" /></div>
+            <div><label class="block text-[11px] text-slate-400 mb-1">${state.lang === 'ar' ? 'اسم المستخدم' : 'Username'}</label><input id="mRouterUser" dir="ltr" value="${state.router.username}" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-rtr-darkBg border border-slate-200 dark:border-rtr-darkBorder" /></div>
+            <button id="mSaveRouterBtn" class="w-full py-3 rounded-2xl bg-rtr-blue text-white font-bold">${state.lang === 'ar' ? 'حفظ البيانات' : 'Save'}</button>
+          </div>
+        `);
+        document.getElementById('mSaveRouterBtn').addEventListener('click', () => {
+          state.router.model = document.getElementById('mRouterModel').value.trim() || state.router.model;
+          state.router.ip = document.getElementById('mRouterIp').value.trim() || '192.168.1.1';
+          state.router.username = document.getElementById('mRouterUser').value.trim() || 'admin';
+          saveState();
+          closeModal();
+          renderHome();
+          showToast(state.lang === 'ar' ? 'تم تحديث بيانات الراوتر' : 'Router profile updated');
+        });
+      }
+
+      // PIN lock
+      function openLockScreen(mode) {
+        lockMode = mode;
+        pinBuffer = '';
+        document.getElementById('pinError').textContent = '';
+        const title = document.getElementById('lockTitle');
+        const sub = document.getElementById('lockSubtitle');
+        if (mode === 'setup1') {
+          title.textContent = state.lang === 'ar' ? 'أنشئ رمز قفل خاص بك' : 'Create your private PIN';
+          sub.textContent = state.lang === 'ar' ? 'اختر 4 أرقام لتأمين بياناتك على هذا الهاتف' : 'Choose 4 digits to protect your local data';
+        } else if (mode === 'setup2') {
+          title.textContent = state.lang === 'ar' ? 'أعد إدخال الرمز للتأكيد' : 'Confirm your PIN';
+          sub.textContent = state.lang === 'ar' ? 'أدخل نفس الـ 4 أرقام مرة أخرى' : 'Re-enter the same 4 digits';
+        } else {
+          title.textContent = state.lang === 'ar' ? 'أدخل رمز القفل' : 'Enter PIN';
+          sub.textContent = state.lang === 'ar' ? 'بياناتك محفوظة محليًا على هذا الجهاز فقط' : 'Data stored locally on this device only';
+        }
+        updatePinDots();
+        document.getElementById('lockScreen').classList.remove('hidden');
+        document.getElementById('lockScreen').classList.add('flex');
+      }
+      function closeLockScreen() {
+        document.getElementById('lockScreen').classList.add('hidden');
+        document.getElementById('lockScreen').classList.remove('flex');
+        pinBuffer = '';
+        updatePinDots();
+      }
+      function updatePinDots() {
+        document.querySelectorAll('#pinDots span').forEach((d, idx) => {
+          d.classList.toggle('bg-rtr-emerald', idx < pinBuffer.length);
+          d.classList.toggle('border-rtr-emerald', idx < pinBuffer.length);
+          d.classList.toggle('scale-110', idx < pinBuffer.length);
+          d.classList.toggle('border-slate-600', idx >= pinBuffer.length);
+        });
+      }
+      function handlePinComplete() {
+        const err = document.getElementById('pinError');
+        if (lockMode === 'setup1') { tempPin = pinBuffer; openLockScreen('setup2'); return; }
+        if (lockMode === 'setup2') {
+          if (pinBuffer !== tempPin) {
+            err.textContent = state.lang === 'ar' ? 'الرمزان غير متطابقين' : 'PINs do not match';
+            setTimeout(() => openLockScreen('setup1'), 650);
+            return;
+          }
+          state.pinHash = simpleHash(pinBuffer);
+          state.pinEnabled = true;
+          saveState();
+          closeLockScreen();
+          applyLanguage();
+          showToast(state.lang === 'ar' ? 'تم تفعيل القفل الخاص بك' : 'PIN enabled');
+          return;
+        }
+        if (simpleHash(pinBuffer) === state.pinHash) {
+          closeLockScreen();
+        } else {
+          err.textContent = state.lang === 'ar' ? 'رمز خاطئ' : 'Incorrect PIN';
+          pinBuffer = '';
+          setTimeout(updatePinDots, 220);
+        }
+      }
+
+      function openSecurityModal() {
+        showModal(`
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold">${t('securityPinTitle')}</h3>
+            <button onclick="document.getElementById('modalBackdrop').classList.add('hidden')" class="text-slate-400 text-lg leading-none">&times;</button>
+          </div>
+          <div class="space-y-2.5 text-xs">
+            <button id="mChangePinBtn" class="w-full p-3 rounded-2xl bg-slate-100 dark:bg-rtr-darkBg font-bold text-start flex justify-between"><span>${state.lang === 'ar' ? 'تغيير رمز القفل (PIN)' : 'Change PIN'}</span><span>→</span></button>
+            <button id="mLockNowBtn" class="w-full p-3 rounded-2xl bg-slate-100 dark:bg-rtr-darkBg font-bold text-start flex justify-between"><span>${state.lang === 'ar' ? 'قفل التطبيق الآن' : 'Lock App Now'}</span><span>🔒</span></button>
+            <button id="mTogglePinBtn" class="w-full p-3 rounded-2xl bg-slate-100 dark:bg-rtr-darkBg font-bold text-start flex justify-between"><span>${state.pinEnabled ? (state.lang === 'ar' ? 'تعطيل رمز القفل' : 'Disable PIN') : (state.lang === 'ar' ? 'تفعيل رمز القفل' : 'Enable PIN')}</span><span class="${state.pinEnabled ? 'text-emerald-500' : 'text-slate-400'}">${state.pinEnabled ? 'ON' : 'OFF'}</span></button>
+            <button id="mWipeDataBtn" class="w-full p-3 rounded-2xl bg-rose-500/15 text-rose-500 font-bold text-start">${state.lang === 'ar' ? 'مسح كل البيانات المحلية' : 'Wipe All Local Data'}</button>
+          </div>
+        `);
+        document.getElementById('mChangePinBtn').addEventListener('click', () => { closeModal(); openLockScreen('setup1'); });
+        document.getElementById('mLockNowBtn').addEventListener('click', () => { closeModal(); openLockScreen(state.pinHash ? 'unlock' : 'setup1'); });
+        document.getElementById('mTogglePinBtn').addEventListener('click', () => {
+          if (!state.pinHash) { closeModal(); openLockScreen('setup1'); return; }
+          state.pinEnabled = !state.pinEnabled;
+          saveState(); closeModal(); applyLanguage();
+        });
+        document.getElementById('mWipeDataBtn').addEventListener('click', () => {
+          try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+          state = JSON.parse(JSON.stringify(defaultState));
+          closeModal(); renderAll(); openLockScreen('setup1');
+        });
+      }
+
+      // ================== WIRE EVENTS ==================
+      document.querySelectorAll('[data-goto]').forEach(el => el.addEventListener('click', () => showScreen(el.getAttribute('data-goto'))));
+      document.querySelectorAll('[data-nav]').forEach(el => el.addEventListener('click', () => showScreen(el.getAttribute('data-nav'))));
+      document.getElementById('editRouterBtn').addEventListener('click', () => showScreen('router-login'));
+      document.getElementById('openRouterLoginBtn').addEventListener('click', () => showScreen('router-login'));
+      document.getElementById('openQrQuickBtn').addEventListener('click', openQrModal);
+      document.getElementById('openQrFromNetworkBtn').addEventListener('click', openQrModal);
+      document.getElementById('navCenterBtn').addEventListener('click', openQrModal);
+      document.getElementById('openDnsModalBtn').addEventListener('click', openDnsModal);
+      document.getElementById('openScheduleModalBtn').addEventListener('click', openScheduleModal);
+      document.getElementById('openQuotaCardBtn').addEventListener('click', openQuotaModal);
+      document.getElementById('editQuotaBtn').addEventListener('click', openQuotaModal);
+      document.getElementById('rebootRouterBtn').addEventListener('click', openRebootModal);
+      document.getElementById('openSecurityModalBtn').addEventListener('click', openSecurityModal);
+      document.getElementById('lockNowQuickBtn').addEventListener('click', () => openLockScreen(state.pinHash ? 'unlock' : 'setup1'));
+      document.getElementById('copyGatewayBtn').addEventListener('click', () => { copyText(state.router.ip); showToast(state.lang === 'ar' ? `تم نسخ ${state.router.ip}` : `Copied ${state.router.ip}`); });
+      document.getElementById('refreshHomeBtn').addEventListener('click', () => {
+        const icon = document.getElementById('refreshHomeIcon');
+        icon.classList.remove('spin-once');
+        void icon.offsetWidth;
+        icon.classList.add('spin-once');
+        renderAll();
+        showToast(state.lang === 'ar' ? 'تم تحديث البيانات المحلية' : 'Refreshed');
+      });
+      document.getElementById('refreshDevicesBtn').addEventListener('click', () => { renderDevices(); showToast(state.lang === 'ar' ? 'تم تحديث الأجهزة' : 'Devices refreshed'); });
+      document.getElementById('tabActiveDevices').addEventListener('click', () => { deviceTab = 'active'; renderDevices(); });
+      document.getElementById('tabBlockedDevices').addEventListener('click', () => { deviceTab = 'blocked'; renderDevices(); });
+
+      document.getElementById('addManualBlockBtn').addEventListener('click', () => {
+        const nameInput = document.getElementById('manualMacName');
+        const macInput = document.getElementById('manualMacInput');
+        const mac = macInput.value.trim().toUpperCase();
+        if (!/^([0-9A-F]{2}[:-]){5}([0-9A-F]{2})$/.test(mac)) {
+          showToast(state.lang === 'ar' ? 'صيغة الماك غير صحيحة (AA:BB:CC:DD:EE:FF)' : 'Invalid MAC format');
+          return;
+        }
+        state.devices.push({
+          id: 'm_' + Date.now(),
+          name: nameInput.value.trim() || (state.lang === 'ar' ? 'جهاز مضاف يدويًا' : 'Manual Device'),
+          enName: nameInput.value.trim() || 'Manual Device',
+          ssid: 'MAC Filter', ip: '—', mac: mac.replace(/-/g, ':'), type: 'phone', blocked: true, limitMbps: 0, quotaGb: 0, usedGb: 0, autoCut: true, quotaReached: false
+        });
+        nameInput.value = ''; macInput.value = '';
+        saveState(); deviceTab = 'blocked'; renderAll();
+        showToast(state.lang === 'ar' ? 'تمت إضافة الماك لقائمة الحظر' : 'MAC blocked');
+      });
+
+      document.getElementById('togglePassEyeBtn').addEventListener('click', () => {
+        const inp = document.getElementById('newSsidPassInput');
+        inp.type = inp.type === 'password' ? 'text' : 'password';
+      });
+      document.getElementById('newSsidPassInput').addEventListener('input', e => updatePasswordStrength(e.target.value));
+      document.getElementById('saveNetworkBtn').addEventListener('click', () => {
+        const s = state.ssids.find(x => x.id === state.selectedSsidId);
+        const newName = document.getElementById('newSsidInput').value.trim();
+        const newPass = document.getElementById('newSsidPassInput').value;
+        if (!newName || newPass.length < 8) {
+          showToast(state.lang === 'ar' ? 'أدخل اسم شبكة وكلمة سر (8 أحرف على الأقل)' : 'Enter SSID & 8+ char password');
+          return;
+        }
+        s.name = newName; s.password = newPass; s.hidden = document.getElementById('hideNetworkToggle').checked;
+        saveState(); renderAll();
+        showToast(state.lang === 'ar' ? 'تم حفظ إعدادات الشبكة محليًا' : 'Saved locally');
+      });
+
+      document.getElementById('speedModeLiveBtn').addEventListener('click', () => setSpeedMode('live'));
+      document.getElementById('speedModeDemoBtn').addEventListener('click', () => setSpeedMode('demo'));
+      document.getElementById('startSpeedTestBtn').addEventListener('click', startSpeedTest);
+      document.getElementById('stopSpeedTestBtn').addEventListener('click', () => {
+        isTestingSpeed = false;
+        if (speedAbortController) speedAbortController.abort();
+        if (demoTimer) clearInterval(demoTimer);
+      });
+      document.getElementById('clearSpeedHistoryBtn').addEventListener('click', () => {
+        state.speedHistory = []; saveState(); renderSpeedHistory(); renderHome();
+      });
+
+      document.getElementById('themeToggleBtn').addEventListener('click', () => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; saveState(); applyTheme(); });
+      document.getElementById('langArBtn').addEventListener('click', () => { state.lang = 'ar'; saveState(); renderAll(); });
+      document.getElementById('langEnBtn').addEventListener('click', () => { state.lang = 'en'; saveState(); renderAll(); });
+
+      document.getElementById('openModelsModalBtn').addEventListener('click', () => {
+        const models = ['Huawei DN8245V-56', 'Huawei HG630 V2', 'Huawei DG8045', 'ZTE H168N / H188A', 'ZTE F670L', 'TP-Link Archer / TD-W9960'];
+        showModal(`
+          <div class="flex items-center justify-between"><h3 class="text-sm font-bold">${t('supportedModelsTitle')}</h3><button onclick="document.getElementById('modalBackdrop').classList.add('hidden')" class="text-slate-400 text-lg leading-none">&times;</button></div>
+          <ul class="space-y-2 text-xs">${models.map(m => `<li class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-rtr-darkBg font-mono" dir="ltr">${m}</li>`).join('')}</ul>
+        `);
+      });
+
+      document.getElementById('openPrivacyModalBtn').addEventListener('click', () => {
+        showModal(`
+          <div class="flex items-center justify-between"><h3 class="text-sm font-bold">${t('privacyTitle')}</h3><button onclick="document.getElementById('modalBackdrop').classList.add('hidden')" class="text-slate-400 text-lg leading-none">&times;</button></div>
+          <div class="text-xs text-slate-600 dark:text-slate-300 space-y-2 leading-relaxed">
+            <p>${state.lang === 'ar' ? 'هذا التطبيق يحفظ جميع إعداداتك وبياناتك محليًا على جهازك فقط. لا توجد حسابات سحابية أو سيرفرات تجمع بياناتك.' : 'All settings and data stay strictly local on your device with zero cloud storage.'}</p>
+            <p>${state.lang === 'ar' ? 'القياس الحقيقي للسرعة يتصل مباشرة بخادم Cloudflare فقط عند ضغطك على بدء الاختبار.' : 'Live speed testing contacts Cloudflare only when you tap Start Test.'}</p>
+          </div>
+        `);
+      });
+
+      document.getElementById('exportBackupBtn').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = 'my-rtr-private-backup.json';
+        document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+        showToast(state.lang === 'ar' ? 'تم تصدير النسخة الاحتياطية' : 'Backup exported');
+      });
+
+      document.getElementById('importBackupInput').addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            state = { ...JSON.parse(JSON.stringify(defaultState)), ...parsed };
+            saveState(); renderAll();
+            showToast(state.lang === 'ar' ? 'تم استيراد النسخة الاحتياطية بنجاح' : 'Backup restored');
+          } catch (err) {
+            showToast(state.lang === 'ar' ? 'ملف النسخة غير صالح' : 'Invalid backup file');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.querySelectorAll('.pin-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (pinBuffer.length >= 4) return;
+          pinBuffer += btn.getAttribute('data-pin');
+          updatePinDots();
+          if (pinBuffer.length === 4) setTimeout(handlePinComplete, 120);
+        });
+      });
+      document.getElementById('pinBackspaceBtn').addEventListener('click', () => { pinBuffer = pinBuffer.slice(0, -1); updatePinDots(); });
+      document.getElementById('pinResetBtn').addEventListener('click', () => { pinBuffer = ''; updatePinDots(); });
+
+      // Android Native Bridge (active when running inside MyRTR Android APK)
+      window.applyNativeCredentials = function(creds) {
+        if (!creds) return;
+        if (creds.model) state.router.model = creds.model;
+        if (creds.ip) state.router.ip = creds.ip;
+        if (creds.username) state.router.username = creds.username;
+        if (creds.password) state.router.password = creds.password;
+        renderHome();
+        renderRouterLogin();
+      };
+      window.applyNativeWifiInfo = function(ssid, gatewayIp) {
+        if (ssid && state.ssids && state.ssids[0]) {
+          state.ssids[0].name = ssid;
+        }
+        if (gatewayIp && state.router) {
+          state.router.ip = gatewayIp;
+        }
+        saveState();
+        renderHome();
+      };
+      try {
+        if (window.AndroidBridge && typeof window.AndroidBridge.getWifiInfo === 'function') {
+          const info = JSON.parse(window.AndroidBridge.getWifiInfo());
+          if (info && (info.ssid || info.gatewayIp)) {
+            window.applyNativeWifiInfo(info.ssid, info.gatewayIp);
+          }
+        }
+      } catch (e) {}
+
+
+      // Dedicated Router Admin Login page controls
+      document.getElementById('rlModelSelect').addEventListener('change', e => {
+        const custom = document.getElementById('rlModelCustom');
+        custom.classList.toggle('hidden', e.target.value !== 'custom');
+      });
+      document.getElementById('rlTogglePassBtn').addEventListener('click', () => {
+        const inp = document.getElementById('rlPassword');
+        inp.type = inp.type === 'password' ? 'text' : 'password';
+      });
+      document.getElementById('rlSaveBtn').addEventListener('click', () => {
+        const selVal = document.getElementById('rlModelSelect').value;
+        const customVal = document.getElementById('rlModelCustom').value.trim();
+        state.router.model = selVal === 'custom' ? (customVal || 'Custom Router') : selVal;
+        state.router.ip = document.getElementById('rlGatewayIp').value.trim() || '192.168.1.1';
+        state.router.username = document.getElementById('rlUsername').value.trim() || 'admin';
+        const enteredPass = document.getElementById('rlPassword').value;
+        if (window.AndroidBridge && typeof window.AndroidBridge.saveSecureCredentials === 'function') {
+          window.AndroidBridge.saveSecureCredentials(state.router.model, state.router.ip, state.router.username, enteredPass);
+          state.router.password = enteredPass;
+          const copy = JSON.parse(JSON.stringify(state));
+          copy.router.password = '';
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(copy)); } catch (e) {}
+          renderAll();
+          showToast(state.lang === 'ar' ? 'تم الحفظ مشفّرًا داخل Android Keystore' : 'Saved encrypted in Android Keystore');
+          return;
+        }
+        state.router.password = enteredPass;
+        saveState();
+        renderAll();
+        showToast(state.lang === 'ar' ? 'تم حفظ بيانات دخول الراوتر محليًا' : 'Router credentials saved locally');
+      });
+      document.getElementById('rlOpenGatewayBtn').addEventListener('click', () => {
+        const ip = document.getElementById('rlGatewayIp').value.trim() || '192.168.1.1';
+        window.open('http://' + ip, '_blank', 'noopener');
+      });
+      document.getElementById('rlClearPassBtn').addEventListener('click', () => {
+        if (window.AndroidBridge && typeof window.AndroidBridge.clearSecureCredentials === 'function') {
+          window.AndroidBridge.clearSecureCredentials();
+        }
+        state.router.password = '';
+        document.getElementById('rlPassword').value = '';
+        saveState();
+        renderRouterLogin();
+        showToast(state.lang === 'ar' ? 'تم مسح كلمة السر المحفوظة' : 'Saved password cleared');
+      });
+
+      // Init
+      renderAll();
+      if (!state.pinHash && state.pinEnabled) openLockScreen('setup1');
+      else if (state.pinHash && state.pinEnabled) openLockScreen('unlock');
+    })();
+  </script>
+</body>
+</html>
